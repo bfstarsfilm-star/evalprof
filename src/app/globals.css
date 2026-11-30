@@ -1,0 +1,301 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Noir (60 %) */
+  --black: #0A0B0A;           /* fond de page */
+  --black-2: #121412;         /* surfaces (cartes, en-tête) */
+  --black-3: #1A1D1A;         /* surfaces surélevées, survol */
+  --line: #2A2E2A;            /* bordures sur fond noir */
+
+  /* Blanc (30 %) */
+  --white: #FFFFFF;           /* sections claires */
+  --white-soft: #F4F5F3;      /* cartes sur sections claires, texte sur fond noir */
+  --line-light: #DDE0DC;      /* bordures sur fond blanc */
+
+  /* Vert clair (10 %) */
+  --green: #8EF0B0;
+  --green-hover: #A9F5C4;
+  --green-press: #73D996;
+  --on-green: #0A0B0A;        /* texte sur fond vert : toujours noir */
+
+  /* Textes */
+  --text-on-dark: #F4F5F3;
+  --text-muted-on-dark: #A3A9A3;
+  --text-on-light: #0A0B0A;
+  --text-muted-on-light: #4A504A;
+
+  /* États (restent dans la palette) */
+  --error: #FF7B7B;           /* uniquement sur fond noir */
+  --error-bg: #2A1414;
+  --error-on-light: #B3261E;  /* sur fond blanc */
+
+  /* Typographie */
+  --font-display: "Bricolage Grotesque", "Space Grotesk", "Sora", sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Espacements fluides */
+  --gutter: clamp(16px, 4vw, 32px);
+  --section-y: clamp(48px, 9vw, 96px);
+  --card-pad: clamp(16px, 3.2vw, 28px);
+  --modal-pad: clamp(16px, 4vw, 32px);
+  --btn-h: clamp(44px, 6vw, 52px);
+  --btn-pad-x: clamp(16px, 3.5vw, 28px);
+  --field-h: clamp(48px, 6vw, 56px);
+  --text-body: clamp(0.95rem, 0.9rem + 0.25vw, 1.0625rem);
+
+  /* Espacements (base 4 px) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-24: 96px;
+
+  /* Forme */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-full: 999px;
+  --shadow-green: 0 0 0 1px rgba(142, 240, 176, 0.35), 0 8px 32px rgba(142, 240, 176, 0.12);
+  --shadow-dark: 0 12px 32px rgba(0, 0, 0, 0.45);
+
+  /* Mouvement */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 150ms;
+  --dur-base: 300ms;
+  --dur-slow: 500ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+  }
+}
+
+html {
+  background-color: var(--black);
+  color: var(--text-on-dark);
+}
+
+body {
+  background-color: var(--black);
+  color: var(--text-on-dark);
+  font-family: var(--font-body);
+  line-height: 1.6;
+  font-size: 1rem;
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Échelle typographique */
+h1 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 2.25rem;
+  line-height: 1.1;
+}
+@media (min-width: 768px) {
+  h1 {
+    font-size: 3.5rem;
+  }
+}
+
+h2 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+@media (min-width: 768px) {
+  h2 {
+    font-size: 2.5rem;
+  }
+}
+
+h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+@media (min-width: 768px) {
+  h3 {
+    font-size: 1.5rem;
+  }
+}
+
+small,
+.text-small {
+  font-size: 0.875rem;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Anneau de focus visible */
+:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+/* Supprimer l'icône bleue native de réinitialisation des champs search */
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* Survol de carte */
+.card-hover {
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    background-color var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out);
+}
+.card-hover:hover {
+  transform: translateY(-2px);
+}
+
+/* Apparition douce */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-fade-in {
+  animation: fadeInUp var(--dur-base) var(--ease-out) both;
+}
+
+/* Gestion des textes longs et noms africains */
+.break-words-custom,
+.text-long {
+  overflow-wrap: anywhere;
+  word-break: normal;
+  hyphens: auto;
+  text-wrap: balance;
+}
+
+/* ==========================================================================
+   Hero Title Stylisé & Fin de Titre Accent (.accent-end)
+   ========================================================================== */
+
+.hero-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(2.25rem, 7vw, 4.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--text-on-dark);
+  text-wrap: balance;
+}
+@media (min-width: 768px) {
+  .hero-title__lead {
+    display: block;
+  }
+}
+
+.accent-end {
+  position: relative;
+  display: inline-block;
+  font-weight: 800;
+  font-size: 1.1em;
+  color: var(--green); /* repli */
+  background: linear-gradient(90deg, var(--green) 0%, #D8FFE6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 14px rgba(142, 240, 176, 0.45)) drop-shadow(0 0 36px rgba(142, 240, 176, 0.2));
+  padding-bottom: 0.1em;
+}
+
+@supports not (background-clip: text) {
+  .accent-end {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+  }
+}
+
+.accent-end__underline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.05em;
+  width: 100%;
+  height: 0.28em;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.accent-end__underline path {
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 320;
+  stroke-dashoffset: 320;
+  animation: accent-draw 700ms var(--ease-out) 400ms forwards;
+}
+
+@keyframes accent-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.accent-end__icon {
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-left: 0.2em;
+  vertical-align: 0.12em;
+  color: var(--green);
+  filter: drop-shadow(0 0 8px rgba(142, 240, 176, 0.5));
+}
+
+/* Lueur néon sur bouton primaire au survol */
+.btn-primary-glow:hover {
+  box-shadow: 0 0 0 1px var(--green), 0 0 24px rgba(142, 240, 176, 0.45);
+}
+
+/* Flottement léger pour objets en verre flottants >= 1024px */
+@keyframes heroFloat {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(1deg);
+  }
+}
+
+.hero-floating-card {
+  animation: heroFloat 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .accent-end__underline path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .hero-floating-card {
+    animation: none;
+  }
+}

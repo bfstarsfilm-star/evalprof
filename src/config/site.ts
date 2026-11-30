@@ -1,0 +1,15 @@
+export const siteConfig = {
+  name: "Evalprof",
+  description:
+    "Des avis d'étudiants, vérifiés. Sur Evalprof, chaque avis s'appuie sur une preuve.",
+  url: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
+  adminPath: process.env.ADMIN_PATH || "admin-secret-gate",
+  adminEmail: process.env.ADMIN_EMAIL || "admin@example.com",
+  contactEmail: "contact@evalprof.com",
+  domain: "evalprof.com",
+  timezone: "Africa/Ouagadougou",
+  defaultCountry: "Burkina Faso",
+  RANKING_PRIOR: 3,
+  RANKING_MIN_REVIEWS: 1,
+  DOCUMENT_RETENTION_DAYS: 90,
+};
