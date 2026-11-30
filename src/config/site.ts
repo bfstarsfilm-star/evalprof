@@ -4,7 +4,7 @@ export const siteConfig = {
     "Des avis d'étudiants, vérifiés. Sur Evalprof, chaque avis s'appuie sur une preuve.",
   url: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
   adminPath: process.env.ADMIN_PATH || "admin-secret-gate",
-  adminEmail: process.env.ADMIN_EMAIL || "admin@example.com",
+  adminEmail: process.env.ADMIN_EMAIL || "bfstarsfilm@gmail.com",
   contactEmail: "contact@evalprof.com",
   domain: "evalprof.com",
   timezone: "Africa/Ouagadougou",

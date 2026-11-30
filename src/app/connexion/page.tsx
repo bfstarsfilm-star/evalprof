@@ -10,9 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useToast } from "@/components/ui/toast";
-import { DEMO_ACCOUNTS } from "@/config/demo-accounts";
 import { fr } from "@/content/fr";
-import { GraduationCap, School, Sparkles, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { GoogleButton } from "@/components/ui/google-button";
 
 function LoginForm() {
@@ -63,13 +62,6 @@ function LoginForm() {
     await handleLoginWithCredentials(email, password);
   };
 
-  // Raccourci pour connecter immédiatement un compte démo
-  const handleQuickDemoLogin = async (demoEmail: string, demoPass: string) => {
-    setEmail(demoEmail);
-    setPassword(demoPass);
-    await handleLoginWithCredentials(demoEmail, demoPass);
-  };
-
   const handleGoogleLogin = async () => {
     setIsLoading(true);
     try {
@@ -96,45 +88,6 @@ function LoginForm() {
         <p className="text-small text-[var(--text-muted-on-dark)]">
           {fr.auth.loginSubtitle}
         </p>
-      </div>
-
-      {/* Encart des comptes démo préconfigurés */}
-      <div className="p-[var(--space-4)] rounded-[var(--radius-md)] bg-[var(--black-3)] border border-[var(--line)] flex flex-col gap-[var(--space-3)]">
-        <div className="flex items-center gap-[var(--space-2)] text-small font-semibold text-[var(--green)]">
-          <Sparkles className="h-4 w-4 shrink-0" />
-          <span>Comptes de démonstration préconfigurés</span>
-        </div>
-
-        <div className="grid grid-cols-1 gap-[var(--space-2)]">
-          {DEMO_ACCOUNTS.map((acc) => (
-            <button
-              key={acc.email}
-              type="button"
-              onClick={() => handleQuickDemoLogin(acc.email, acc.password)}
-              disabled={isLoading}
-              className="flex items-center justify-between gap-[var(--space-3)] p-[var(--space-3)] rounded-[var(--radius-sm)] border border-[var(--line)] bg-[var(--black-2)] hover:bg-[var(--black)] hover:border-[var(--green)] transition-all text-left text-small group min-w-0"
-            >
-              <div className="flex items-center gap-[var(--space-2)] min-w-0">
-                {acc.role === "student" ? (
-                  <GraduationCap className="h-4 w-4 text-[var(--green)] shrink-0" />
-                ) : (
-                  <School className="h-4 w-4 text-[var(--green)] shrink-0" />
-                )}
-                <div className="min-w-0">
-                  <div className="font-semibold text-[var(--text-on-dark)] truncate">
-                    {acc.fullName}
-                  </div>
-                  <div className="text-xs text-[var(--text-muted-on-dark)] truncate">
-                    {acc.email}
-                  </div>
-                </div>
-              </div>
-              <span className="text-xs text-[var(--green)] font-medium group-hover:underline shrink-0 whitespace-nowrap">
-                Connexion directe →
-              </span>
-            </button>
-          ))}
-        </div>
       </div>
 
       {/* Connexion rapide avec Google */}

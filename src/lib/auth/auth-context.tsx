@@ -4,7 +4,6 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import { UserRole, Profile } from "@/types/database";
 import { createClient } from "@/lib/supabase/client";
 import { siteConfig } from "@/config/site";
-import { DEMO_ACCOUNTS } from "@/config/demo-accounts";
 import { fr } from "@/content/fr";
 
 interface UserSession {
@@ -173,68 +172,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return {};
     }
 
-    // Reconnaissance automatique des comptes démo
-    const demoMatch = DEMO_ACCOUNTS.find(
-      (d) => d.email.toLowerCase() === email.toLowerCase()
-    );
-    if (demoMatch) {
-      if (password !== demoMatch.password) {
-        return { error: "Mot de passe incorrect." };
-      }
-      const demoId = `demo-${demoMatch.role}`;
-      const demoSession = {
-        user: { id: demoId, email: demoMatch.email },
-        profile: {
-          id: demoId,
-          role: demoMatch.role,
-          full_name: demoMatch.fullName,
-          country: demoMatch.country,
-          created_at: new Date().toISOString(),
-          email: demoMatch.email,
-        },
-      };
-      setUser(demoSession.user);
-      setProfile(demoSession.profile);
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(demoSession));
-      setAuthCookies(demoSession.profile.role, demoMatch.email);
-      return {};
-    }
-
-    // Fallback local pour test immédiat hors Supabase
-    const saved = localStorage.getItem(`mock_user_${email.toLowerCase()}`);
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      if (parsed.password !== password) {
-        return { error: "Mot de passe incorrect." };
-      }
-      setUser(parsed.user);
-      setProfile(parsed.profile);
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(parsed));
-      setAuthCookies(parsed.profile.role, parsed.user.email);
-      return {};
-    }
-
-    // Si utilisateur admin par défaut
-    if (email.toLowerCase() === siteConfig.adminEmail.toLowerCase()) {
-      const adminSession = {
-        user: { id: "admin-uid-000", email },
-        profile: {
-          id: "admin-uid-000",
-          role: "admin" as UserRole,
-          full_name: "Administrateur",
-          country: null,
-          created_at: new Date().toISOString(),
-          email,
-        },
-      };
-      setUser(adminSession.user);
-      setProfile(adminSession.profile);
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(adminSession));
-      setAuthCookies("admin", email);
-      return {};
-    }
-
-    return { error: "Aucun compte trouvé avec cette adresse e-mail." };
+    return { error: "Service d'authentification non initialisé. Veuillez vérifier la connexion Supabase." };
   };
 
   const signUp = async ({
@@ -314,32 +252,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return {};
     }
 
-    // Fallback local pour test immédiat hors Supabase
-    const id = `user-${Date.now()}`;
-    const userRole: UserRole =
-      email.toLowerCase() === siteConfig.adminEmail.toLowerCase() ? "admin" : role;
-
-    const newProfile: Profile = {
-      id,
-      role: userRole,
-      full_name: fullName.trim(),
-      country: country?.trim() || null,
-      created_at: new Date().toISOString(),
-      email,
-    };
-    const newSession = {
-      user: { id, email },
-      profile: newProfile,
-      password,
-    };
-
-    localStorage.setItem(`mock_user_${email.toLowerCase()}`, JSON.stringify(newSession));
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(newSession));
-    setUser(newSession.user);
-    setProfile(newProfile);
-    setAuthCookies(newProfile.role, email);
-
-    return {};
+    return { error: "Service d'authentification non initialisé. Veuillez vérifier la connexion Supabase." };
   };
 
   const signOut = async () => {
@@ -377,31 +290,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return {};
     }
 
-    // Mode local / démo : simulation de connexion Google instantanée
-    const demoGoogleUser = {
-      id: "google-demo-user-1",
-      email: "etudiant.google@gmail.com",
-    };
-    const demoGoogleProfile: Profile = {
-      id: demoGoogleUser.id,
-      role: options?.role || "student",
-      full_name: "Étudiant Google Démo",
-      country: "Burkina Faso",
-      created_at: new Date().toISOString(),
-      email: demoGoogleUser.email,
-    };
-
-    const sessionData = {
-      user: demoGoogleUser,
-      profile: demoGoogleProfile,
-    };
-
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(sessionData));
-    setUser(demoGoogleUser);
-    setProfile(demoGoogleProfile);
-    setAuthCookies(demoGoogleProfile.role, demoGoogleUser.email);
-
-    return {};
+    return { error: "Service d'authentification non initialisé. Veuillez vérifier la connexion Supabase." };
   };
 
   const resetPassword = async (email: string) => {
