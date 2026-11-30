@@ -8,15 +8,13 @@ import { AuthProvider } from "@/lib/auth/auth-context";
 import { ToastProvider } from "@/components/ui/toast";
 
 const bricolage = Bricolage_Grotesque({
-  subsets: ["latin", "latin-ext"],
-  weight: ["600", "700", "800"],
+  subsets: ["latin"],
   variable: "--font-display",
   display: "swap",
 });
 
 const inter = Inter({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
   variable: "--font-body",
   display: "swap",
 });
