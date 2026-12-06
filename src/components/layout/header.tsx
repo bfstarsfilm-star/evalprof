@@ -63,16 +63,6 @@ export function Header() {
               >
                 {fr.ranking.navLabel}
               </Link>
-              <Link
-                href="/enseignants/nouveau"
-                className={`py-2 transition-colors whitespace-nowrap ${
-                  isActive("/enseignants/nouveau")
-                    ? "text-[var(--white)] underline decoration-[var(--green)] decoration-2 underline-offset-8"
-                    : "text-[var(--text-muted-on-dark)] hover:text-[var(--white)]"
-                }`}
-              >
-                {fr.teachers.newTitle}
-              </Link>
             </nav>
 
             {mounted && user ? (
@@ -194,12 +184,6 @@ export function Header() {
                 className="min-h-[48px] flex items-center text-xl font-display font-semibold text-[var(--text-on-dark)] border-b border-[var(--line)] py-[var(--space-3)]"
               >
                 {fr.teachers.searchTitle}
-              </Link>
-              <Link
-                href="/enseignants/nouveau"
-                className="min-h-[48px] flex items-center text-xl font-display font-semibold text-[var(--text-on-dark)] border-b border-[var(--line)] py-[var(--space-3)]"
-              >
-                {fr.teachers.newTitle}
               </Link>
             </nav>
           </div>

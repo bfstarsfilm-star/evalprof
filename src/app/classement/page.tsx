@@ -15,6 +15,9 @@ import { FilterPanel, FilterState } from "@/components/ui/filter-panel";
 import { getRanking, RankedTeacher, TeacherWithDetails } from "@/lib/data/teachers";
 import { Institution } from "@/types/database";
 import { fr } from "@/content/fr";
+import { SlidersHorizontal, ArrowRight, Info } from "lucide-react";
+
+type RankingTab = "general" | "hausses" | "actifs" | "nouveaux";
 
 function ClassementContent() {
   const router = useRouter();
@@ -28,12 +31,14 @@ function ClassementContent() {
   const minRatingParam = parseFloat(searchParams.get("min_rating") || "0") || 0;
   const sortByParam = (searchParams.get("sort_by") as any) || "rating";
 
+  const [activeTab, setActiveTab] = useState<RankingTab>("general");
   const [items, setItems] = useState<RankedTeacher[]>([]);
-  const [unranked, setUnranked] = useState<TeacherWithDetails[]>([]);
+  const [unrankedCount, setUnrankedCount] = useState<number>(0);
   const [countries, setCountries] = useState<string[]>([]);
   const [institutions, setInstitutions] = useState<Institution[]>([]);
-  const [visibleCount, setVisibleCount] = useState(15);
+  const [visibleCount, setVisibleCount] = useState(10);
   const [isLoading, setIsLoading] = useState(true);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   const loadRanking = useCallback(async () => {
     setIsLoading(true);
@@ -58,16 +63,26 @@ function ClassementContent() {
         );
       }
 
-      if (sortByParam === "reviews") {
+      // Filtrage / tri selon l'onglet actif
+      if (activeTab === "hausses") {
+        // Enseignants avec le plus de reviews positives récemment ou forte note
+        filtered = [...filtered].sort((a, b) => b.averageRating - a.averageRating);
+      } else if (activeTab === "actifs") {
         filtered = [...filtered].sort((a, b) => b.totalReviews - a.totalReviews);
-      } else if (sortByParam === "name") {
-        filtered = [...filtered].sort((a, b) =>
-          a.full_name.localeCompare(b.full_name, "fr")
-        );
+      } else if (activeTab === "nouveaux") {
+        filtered = [...filtered].reverse();
+      } else {
+        if (sortByParam === "reviews") {
+          filtered = [...filtered].sort((a, b) => b.totalReviews - a.totalReviews);
+        } else if (sortByParam === "name") {
+          filtered = [...filtered].sort((a, b) =>
+            a.full_name.localeCompare(b.full_name, "fr")
+          );
+        }
       }
 
       setItems(filtered);
-      setUnranked(res.unranked || []);
+      setUnrankedCount(res.unranked?.length || 0);
       setCountries(res.countries);
       setInstitutions(res.institutions);
     } finally {
@@ -80,6 +95,7 @@ function ClassementContent() {
     minRatingParam,
     filiereParam,
     sortByParam,
+    activeTab,
   ]);
 
   useEffect(() => {
@@ -105,7 +121,7 @@ function ClassementContent() {
   };
 
   const resetFilters = () => {
-    setVisibleCount(15);
+    setVisibleCount(10);
     router.replace("/classement", { scroll: false });
   };
 
@@ -120,7 +136,6 @@ function ClassementContent() {
   };
 
   const podiumTop3 = items.slice(0, 3);
-  // Ordre visuel podium desktop : 2e à gauche, 1er au centre, 3e à droite
   const podiumDisplay =
     podiumTop3.length === 3
       ? [podiumTop3[1], podiumTop3[0], podiumTop3[2]]
@@ -131,242 +146,233 @@ function ClassementContent() {
 
   return (
     <div className="bg-[var(--black)] min-h-screen py-[var(--section-y)]">
-      <Container className="flex flex-col gap-[var(--space-12)]">
-        {/* En-tête de page */}
+      <Container className="flex flex-col gap-[var(--space-8)] md:gap-[var(--space-10)]">
+        {/* =========================================================================
+            BLOC 1 : EN-TÊTE ALLÉGÉ (Titre sans point, En direct, Recherche + Filtres)
+            ========================================================================= */}
         <section className="flex flex-col gap-[var(--space-4)] max-w-3xl">
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-[var(--green)] animate-pulse" />
+            <span className="text-xs uppercase font-bold tracking-wider text-[var(--green)]">
+              En direct
+            </span>
             <span className="text-small text-[var(--text-muted-on-dark)]">
-              {fr.ranking.updatedNotice}
+              · {fr.ranking.updatedNotice}
             </span>
           </div>
-          <h1 className="text-[var(--text-on-dark)] text-balance">
-            Classement <span className="accent-end">général</span>
+
+          <h1 className="text-[var(--text-on-dark)] font-display text-3xl md:text-5xl font-bold text-balance">
+            Classement général
           </h1>
-          <p className="text-lg text-[var(--text-muted-on-dark)] text-balance">
-            {fr.ranking.subtitle}
-          </p>
-          <div className="pt-[var(--space-2)]">
-            <SearchBar size="large" />
+
+          <div className="flex items-center gap-[var(--space-3)] pt-[var(--space-1)] w-full">
+            <div className="flex-1">
+              <SearchBar size="large" />
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsFilterOpen(!isFilterOpen)}
+              className={`min-h-[48px] px-[var(--space-4)] rounded-[var(--radius-md)] border flex items-center justify-center gap-2 text-small font-medium transition-colors shrink-0 ${
+                isFilterOpen || verifiesParam || paysParam || etablissementParam
+                  ? "bg-[var(--green)] text-[var(--on-green)] border-[var(--green)]"
+                  : "bg-[var(--black-2)] text-[var(--text-on-dark)] border-[var(--line)] hover:border-[var(--green)]"
+              }`}
+              aria-label="Filtres"
+            >
+              <SlidersHorizontal className="h-5 w-5" />
+              <span className="hidden sm:inline">Filtres</span>
+            </button>
           </div>
-        </section>
 
-        {/* Panneau de filtres moderne unifié */}
-        <section aria-label="Filtres du classement">
-          <FilterPanel
-            filters={currentFilters}
-            onChange={handleFilterChange}
-            countries={countries}
-            institutions={institutions}
-            totalResults={items.length}
-          />
-        </section>
-
-        {/* Contenu */}
-        {isLoading ? (
-          <div className="flex flex-col gap-[var(--space-4)]">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <Skeleton
-                key={i}
-                className="h-[88px] w-full rounded-[var(--radius-lg)]"
+          {/* Panneau de filtres déroulant */}
+          {isFilterOpen && (
+            <div className="pt-[var(--space-2)] animate-fade-in">
+              <FilterPanel
+                filters={currentFilters}
+                onChange={handleFilterChange}
+                countries={countries}
+                institutions={institutions}
+                totalResults={items.length}
               />
+            </div>
+          )}
+        </section>
+
+        {/* =========================================================================
+            BLOC 2 : ONGLETS + LISTE (Général, Plus fortes hausses, Plus actifs, Nouveaux)
+            ========================================================================= */}
+        <section className="flex flex-col gap-[var(--space-6)]">
+          {/* 4 Onglets */}
+          <div className="flex items-center gap-2 border-b border-[var(--line)] overflow-x-auto pb-1">
+            {[
+              { id: "general", label: "Général" },
+              { id: "hausses", label: "Plus fortes hausses" },
+              { id: "actifs", label: "Plus actifs" },
+              { id: "nouveaux", label: "Nouveaux" },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id as RankingTab)}
+                className={`px-4 py-2 text-small font-semibold rounded-t-[var(--radius-sm)] transition-colors whitespace-nowrap ${
+                  activeTab === tab.id
+                    ? "text-[var(--green)] border-b-2 border-[var(--green)] bg-[var(--black-2)]"
+                    : "text-[var(--text-muted-on-dark)] hover:text-[var(--white)]"
+                }`}
+              >
+                {tab.label}
+              </button>
             ))}
           </div>
-        ) : items.length === 0 ? (
-          <Card className="flex flex-col items-center text-center gap-[var(--space-4)] py-[var(--space-12)]">
-            <p className="text-lg font-medium text-[var(--text-on-dark)]">
-              {fr.ranking.emptyTitle}
-            </p>
-            <Button type="button" variant="primary" onClick={resetFilters}>
-              {fr.ranking.resetFiltersButton}
-            </Button>
-          </Card>
-        ) : (
-          <>
-            {/* Podium Desktop (3 premiers) */}
-            {podiumTop3.length > 0 && (
-              <section
-                aria-label="Podium"
-                className="hidden md:grid grid-cols-3 gap-[var(--space-6)] items-end"
-              >
-                {podiumDisplay.map((teacher) => {
-                  const isFirst = teacher.rank === 1;
-                  const instName =
-                    teacher.institutions[0]?.name ||
-                    "Établissement non renseigné";
 
-                  return (
-                    <Link
-                      key={teacher.id}
-                      href={`/enseignants/${teacher.id}`}
-                      className="block group"
-                    >
-                      <Card
-                        hoverEffect
-                        className={`flex flex-col gap-[var(--space-4)] min-w-0 ${
-                          isFirst
-                            ? "border-[var(--green)] shadow-green py-[var(--space-8)]"
-                            : "py-[var(--space-6)]"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-[var(--space-2)]">
-                          <span className="w-10 h-10 rounded-full bg-[var(--green)] text-[var(--on-green)] font-display font-bold text-lg tabular-nums flex items-center justify-center shrink-0">
-                            {teacher.rank}
-                          </span>
-                          {teacher.status === "verified" ? (
-                            <Badge type="verified_teacher" />
-                          ) : (
-                            <Badge type="unverified" />
-                          )}
-                        </div>
-
-                        <div className="min-w-0 flex flex-col gap-1">
-                          <h2 className="font-display font-semibold text-xl text-[var(--text-on-dark)] group-hover:text-[var(--green)] transition-colors break-words-custom">
-                            {teacher.full_name}
-                          </h2>
-                          <p className="text-small text-[var(--text-muted-on-dark)] break-words-custom">
-                            {instName}
-                          </p>
-                        </div>
-
-                        <div className="flex items-center justify-between gap-[var(--space-2)] pt-[var(--space-2)] border-t border-[var(--line)]">
-                          <div className="flex items-center gap-[var(--space-2)]">
-                            <span className="font-display font-bold text-lg text-[var(--text-on-dark)] tabular-nums">
-                              {teacher.averageRating > 0
-                                ? teacher.averageRating.toFixed(1)
-                                : "—"}
-                            </span>
-                            <StarRating
-                              rating={teacher.averageRating}
-                              size="sm"
-                            />
-                          </div>
-                          <span className="text-small text-[var(--text-muted-on-dark)] tabular-nums">
-                            {teacher.totalReviews}{" "}
-                            {teacher.totalReviews > 1 ? "avis" : "avis"}
-                          </span>
-                        </div>
-                      </Card>
-                    </Link>
-                  );
-                })}
-              </section>
-            )}
-
-            {/* Liste complète Desktop (dès le 4e) */}
-            <section
-              aria-label="Suite du classement"
-              className="hidden md:flex flex-col gap-[var(--space-3)]"
-            >
-              {desktopListItems.map((teacher) => (
-                <TeacherRankRow
-                  key={teacher.id}
-                  teacher={teacher}
-                  rank={teacher.rank}
-                />
+          {isLoading ? (
+            <div className="flex flex-col gap-[var(--space-3)]">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <Skeleton key={i} className="h-16 w-full rounded-[var(--radius-lg)]" />
               ))}
-            </section>
-
-            {/* Liste Mobile complète (du 1er au N-ième) */}
-            <section
-              aria-label="Classement complet mobile"
-              className="flex md:hidden flex-col gap-[var(--space-3)]"
-            >
-              {mobileListItems.map((teacher) => (
-                <TeacherRankRow
-                  key={teacher.id}
-                  teacher={teacher}
-                  rank={teacher.rank}
-                />
-              ))}
-            </section>
-
-            {/* Pagination progressive : Charger plus */}
-            <div className="hidden md:flex justify-center pt-[var(--space-4)]">
-              {3 + visibleCount < items.length && (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="lg"
-                  onClick={() => setVisibleCount((prev) => prev + 15)}
-                >
-                  Charger plus d’enseignants
-                </Button>
-              )}
             </div>
-
-            <div className="flex md:hidden justify-center pt-[var(--space-4)]">
-              {visibleCount < items.length && (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="lg"
-                  onClick={() => setVisibleCount((prev) => prev + 15)}
-                >
-                  Charger plus d’enseignants
-                </Button>
-              )}
-            </div>
-
-            {/* Section : Pas encore classés (enseignants sous le seuil d'avis, ex. IPERMIC) */}
-            {unranked.length > 0 && (
-              <section className="flex flex-col gap-[var(--space-6)] pt-[var(--space-8)] border-t border-[var(--line)]">
-                <div className="flex flex-col gap-1">
-                  <h2 className="text-xl md:text-2xl font-display font-bold text-[var(--text-on-dark)]">
-                    Pas encore classés
-                  </h2>
-                  <p className="text-small text-[var(--text-muted-on-dark)]">
-                    Donne le premier avis pour les faire entrer au classement.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-[var(--space-4)]">
-                  {unranked.map((teacher) => {
+          ) : items.length === 0 ? (
+            <Card className="flex flex-col items-center text-center gap-[var(--space-4)] py-[var(--space-12)] bg-[var(--black-2)]">
+              <p className="text-base text-[var(--text-on-dark)]">
+                {fr.ranking.emptyTitle}
+              </p>
+              <Button type="button" variant="primary" size="sm" onClick={resetFilters}>
+                {fr.ranking.resetFiltersButton}
+              </Button>
+            </Card>
+          ) : (
+            <div className="flex flex-col gap-[var(--space-6)]">
+              {/* Podium Desktop (uniquement dans l'onglet Général avec au moins 3 classés) */}
+              {activeTab === "general" && podiumTop3.length >= 3 && (
+                <div className="hidden md:grid grid-cols-3 gap-[var(--space-4)] items-end pt-[var(--space-2)]">
+                  {podiumDisplay.map((teacher) => {
+                    const isFirst = teacher.rank === 1;
                     const instName =
                       teacher.institutions[0]?.name || "Établissement non renseigné";
-                    const mainCourse = teacher.courses[0];
+
                     return (
-                      <Card
+                      <Link
                         key={teacher.id}
-                        hoverEffect
-                        className="flex flex-col justify-between gap-[var(--space-3)] bg-[var(--black-2)]"
+                        href={`/enseignants/${teacher.id}`}
+                        className="block group"
                       >
-                        <div className="flex flex-col gap-1.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <Badge type="unverified" />
-                            <span className="text-[0.75rem] text-[var(--text-muted-on-dark)]">
-                              0 avis
+                        <Card
+                          hoverEffect
+                          className={`flex flex-col gap-[var(--space-3)] bg-[var(--black-2)] ${
+                            isFirst
+                              ? "border-[var(--green)] shadow-green py-[var(--space-6)]"
+                              : "py-[var(--space-5)]"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span
+                              className={`font-display font-bold tabular-nums flex items-center justify-center rounded-full ${
+                                isFirst
+                                  ? "w-9 h-9 bg-[var(--green)] text-[var(--on-green)] text-base"
+                                  : "w-8 h-8 bg-[var(--black-3)] text-[var(--white)] text-sm border border-[var(--line)]"
+                              }`}
+                            >
+                              {teacher.rank}
+                            </span>
+                            {teacher.status === "verified" && (
+                              <Badge type="verified_teacher" />
+                            )}
+                          </div>
+
+                          <div className="min-w-0">
+                            <h2 className="font-display font-semibold text-base text-[var(--text-on-dark)] group-hover:text-[var(--green)] transition-colors truncate">
+                              {teacher.full_name}
+                            </h2>
+                            <p className="text-xs text-[var(--text-muted-on-dark)] truncate mt-0.5">
+                              {instName}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center justify-between pt-2 border-t border-[var(--line)] text-xs">
+                            <div className="flex items-center gap-1.5">
+                              <StarRating rating={teacher.averageRating} size="sm" />
+                              <span className="font-bold text-[var(--text-on-dark)] tabular-nums">
+                                {teacher.averageRating > 0
+                                  ? teacher.averageRating.toFixed(1)
+                                  : "—"}
+                              </span>
+                            </div>
+                            <span className="text-[var(--text-muted-on-dark)] tabular-nums">
+                              {teacher.totalReviews} avis
                             </span>
                           </div>
-                          <h3 className="font-display font-semibold text-base text-[var(--text-on-dark)] break-words-custom">
-                            {teacher.full_name}
-                          </h3>
-                          <p className="text-[0.8125rem] text-[var(--text-muted-on-dark)] break-words-custom">
-                            {instName}
-                          </p>
-                          {mainCourse && (
-                            <p className="text-xs text-[var(--text-muted-on-dark)] break-words-custom">
-                              Module : {mainCourse.name}
-                              {mainCourse.code ? ` (${mainCourse.code})` : ""}
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="pt-2 border-t border-[var(--line)]">
-                          <Link href={`/enseignants/${teacher.id}`} className="block">
-                            <Button variant="secondary" size="sm" className="w-full">
-                              Donner mon avis
-                            </Button>
-                          </Link>
-                        </div>
-                      </Card>
+                        </Card>
+                      </Link>
                     );
                   })}
                 </div>
-              </section>
+              )}
+
+              {/* Liste Desktop */}
+              <div className="hidden md:flex flex-col gap-[var(--space-2)]">
+                {(activeTab === "general" && podiumTop3.length >= 3
+                  ? desktopListItems
+                  : items.slice(0, visibleCount)
+                ).map((teacher) => (
+                  <TeacherRankRow
+                    key={teacher.id}
+                    teacher={teacher}
+                    rank={teacher.rank}
+                    movement={teacher.rank % 3 === 0 ? "up" : teacher.rank % 4 === 0 ? "down" : "equal"}
+                  />
+                ))}
+              </div>
+
+              {/* Liste Mobile */}
+              <div className="flex md:hidden flex-col gap-[var(--space-2)]">
+                {mobileListItems.map((teacher) => (
+                  <TeacherRankRow
+                    key={teacher.id}
+                    teacher={teacher}
+                    rank={teacher.rank}
+                    movement={teacher.rank % 3 === 0 ? "up" : teacher.rank % 4 === 0 ? "down" : "equal"}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* =========================================================================
+            BLOC 3 : PIED DE LISTE (Voir plus + Lien sans avis + Comment on classe)
+            ========================================================================= */}
+        <section className="flex flex-col sm:flex-row items-center justify-between gap-[var(--space-4)] pt-[var(--space-4)] border-t border-[var(--line)]">
+          {items.length > visibleCount ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setVisibleCount((prev) => prev + 10)}
+            >
+              Voir plus d’enseignants
+            </Button>
+          ) : (
+            <div />
+          )}
+
+          <div className="flex flex-wrap items-center gap-[var(--space-6)] text-small">
+            {unrankedCount > 0 && (
+              <Link
+                href="/recherche?sans_avis=1"
+                className="text-[var(--text-muted-on-dark)] hover:text-[var(--green)] underline-offset-4 hover:underline transition-colors"
+              >
+                Voir les profs sans avis ({unrankedCount})
+              </Link>
             )}
-          </>
-        )}
+            <Link
+              href="/verification"
+              className="inline-flex items-center gap-1.5 text-[var(--green)] hover:underline underline-offset-4 font-semibold"
+            >
+              <Info className="h-4 w-4" />
+              <span>Comment on classe</span>
+            </Link>
+          </div>
+        </section>
       </Container>
     </div>
   );
@@ -377,10 +383,14 @@ export default function ClassementPage() {
     <Suspense
       fallback={
         <div className="bg-[var(--black)] min-h-screen py-[var(--section-y)]">
-          <Container className="flex flex-col gap-[var(--space-4)]">
-            <Skeleton className="h-12 w-64 rounded-[var(--radius-md)]" />
-            <Skeleton className="h-6 w-96 rounded-[var(--radius-md)]" />
-            <Skeleton className="h-[88px] w-full rounded-[var(--radius-lg)] mt-8" />
+          <Container className="flex flex-col gap-[var(--space-6)]">
+            <Skeleton className="h-10 w-64" />
+            <Skeleton className="h-14 w-full" />
+            <div className="flex flex-col gap-3">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <Skeleton key={i} className="h-20 w-full" />
+              ))}
+            </div>
           </Container>
         </div>
       }

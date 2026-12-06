@@ -47,6 +47,9 @@ export interface Course {
   confirmed: boolean;
   code?: string | null;
   filiere_code?: string | null;
+  credits?: number | null;
+  semester?: number | null;
+  ue_name?: string | null;
   created_by: string | null;
   created_at: string;
 }

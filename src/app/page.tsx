@@ -8,8 +8,6 @@ import { TeacherRankRow } from "@/components/ui/teacher-rank-row";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { StarRating } from "@/components/ui/rating";
-import { WarningBanner } from "@/components/ui/warning-banner";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   getRanking,
@@ -20,7 +18,7 @@ import {
   LatestReviewCard,
 } from "@/lib/data/teachers";
 import { fr } from "@/content/fr";
-import { ArrowRight, ShieldCheck, Star, Sparkles } from "lucide-react";
+import { ArrowRight, ShieldCheck, Star } from "lucide-react";
 
 export default function HomePage() {
   const [topTeachers, setTopTeachers] = useState<RankedTeacher[]>([]);
@@ -41,15 +39,15 @@ export default function HomePage() {
         setTopTeachers(rankingRes.items.slice(0, 5));
         setLatestReviews(reviewsRes);
 
-        // 8 premiers profs réels de l'IPERMIC par ordre alphabétique
+        // 6 premiers profs de l'IPERMIC par ordre alphabétique pour le bloc de secours
         const ipermicList = allTeachers
           .filter((t) =>
-            t.institutions.some((i) =>
-              i.name.includes("IPERMIC") || (i.country && i.country.includes("Burkina"))
+            t.institutions.some(
+              (i) => i.name.includes("IPERMIC") || (i.country && i.country.includes("Burkina"))
             )
           )
           .sort((a, b) => a.full_name.localeCompare(b.full_name, "fr"))
-          .slice(0, 8);
+          .slice(0, 6);
         setIpermicTeachers(ipermicList);
       } finally {
         if (active) setIsLoading(false);
@@ -61,10 +59,14 @@ export default function HomePage() {
     };
   }, []);
 
+  const hasRankedTeachers = topTeachers.filter((t) => t.totalReviews > 0).length >= 3;
+
   return (
     <div className="flex flex-col">
-      {/* Section 1 : Hero (fond noir, spotlight 8% + grille de points 30%) */}
-      <section className="relative bg-[var(--black)] min-h-[75vh] md:min-h-[80vh] flex items-center py-[var(--section-y)] overflow-hidden">
+      {/* =========================================================================
+          BLOC 1 : HERO
+          ========================================================================= */}
+      <section className="relative bg-[var(--black)] min-h-[70vh] md:min-h-[75vh] flex items-center py-[var(--section-y)] overflow-hidden">
         {/* Grille de points sobre */}
         <div
           aria-hidden="true"
@@ -75,7 +77,7 @@ export default function HomePage() {
           }}
         />
 
-        {/* Projecteur (spotlight) vert discret 8% */}
+        {/* Projecteur vert discret 8% */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 flex items-center justify-center"
@@ -90,10 +92,10 @@ export default function HomePage() {
         </div>
 
         <Container className="relative z-10">
-          {/* Objets flottants en verre sombre >= 1024px */}
+          {/* Un seul objet flottant en verre sombre >= 1024px */}
           <div
             aria-hidden="true"
-            className="hidden lg:flex pointer-events-none absolute -top-4 left-6 z-10 hero-floating-card flex-col gap-1 p-3.5 rounded-[var(--radius-md)] bg-[rgba(18,20,18,0.7)] backdrop-blur-md border border-[var(--line)] shadow-dark"
+            className="hidden lg:flex pointer-events-none absolute top-8 right-12 z-10 hero-floating-card flex-col gap-1 p-3.5 rounded-[var(--radius-md)] bg-[rgba(18,20,18,0.7)] backdrop-blur-md border border-[var(--line)] shadow-dark"
           >
             <div className="flex items-center gap-1.5 text-[var(--green)]">
               <Star className="h-4 w-4 fill-[var(--green)]" />
@@ -101,41 +103,21 @@ export default function HomePage() {
                 ★ 4,6
               </span>
             </div>
-            <span className="text-[0.7rem] text-[var(--text-muted-on-dark)] font-medium">
-              Note certifiée
-            </span>
-          </div>
-
-          <div
-            aria-hidden="true"
-            className="hidden lg:flex pointer-events-none absolute top-12 right-6 z-10 hero-floating-card flex-col gap-1 p-3.5 rounded-[var(--radius-md)] bg-[rgba(18,20,18,0.7)] backdrop-blur-md border border-[var(--line)] shadow-dark"
-            style={{ animationDelay: "3s" }}
-          >
-            <div className="flex items-center gap-1.5 text-[var(--green)]">
-              <ShieldCheck className="h-4 w-4" />
-              <span className="font-semibold text-xs text-[var(--text-on-dark)]">
+            <div className="flex items-center gap-1 text-[var(--green)]">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              <span className="text-[0.7rem] text-[var(--text-muted-on-dark)] font-medium">
                 Avis vérifié
               </span>
             </div>
-            <span className="text-[0.7rem] text-[var(--text-muted-on-dark)] font-medium">
-              Attestation contrôlée
-            </span>
           </div>
 
-          <div className="max-w-[800px] mx-auto text-center flex flex-col items-center gap-[var(--space-6)] relative z-20">
-            <span
-              className="animate-fade-in inline-flex items-center gap-1.5 px-[var(--space-3)] py-[var(--space-1)] rounded-[var(--radius-full)] border border-[var(--green)] text-[var(--green)] text-[0.8125rem] font-semibold"
-              style={{ animationDelay: "0ms" }}
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>{fr.home.heroBadge}</span>
-            </span>
-
-            {/* Titre avec .accent-end, SVG tracé et bouclier */}
+          <div className="max-w-[760px] mx-auto text-center flex flex-col items-center gap-[var(--space-6)] relative z-20">
+            {/* Nouveau balisage officiel Hero v4 */}
             <h1 className="hero-title animate-fade-in" style={{ animationDelay: "100ms" }}>
-              <span className="hero-title__lead">Des avis d’étudiants,</span>{" "}
+              <span className="hero-title__lead">Évalue tes profs</span>{" "}
+              <span className="hero-title__mid">avec des</span>{" "}
               <span className="accent-end">
-                vérifiés.
+                avis vérifiés
                 <svg
                   className="accent-end__underline"
                   viewBox="0 0 220 14"
@@ -156,7 +138,7 @@ export default function HomePage() {
               {fr.home.heroSubtitle}
             </p>
 
-            {/* Barre de recherche dominante avec halo focus */}
+            {/* Barre de recherche dominante */}
             <div
               className="animate-fade-in relative z-20 w-full pt-[var(--space-2)]"
               style={{ animationDelay: "200ms" }}
@@ -164,311 +146,219 @@ export default function HomePage() {
               <SearchBar size="large" className="relative z-10" />
             </div>
 
-            {/* Liens rapides */}
+            {/* Un seul lien secondaire : Voir le classement */}
             <div
-              className="animate-fade-in relative z-10 flex flex-wrap items-center justify-center gap-[var(--space-4)] pt-[var(--space-2)]"
+              className="animate-fade-in relative z-10 flex items-center justify-center pt-[var(--space-2)]"
               style={{ animationDelay: "250ms" }}
             >
-              <Link href="/recherche">
-                <Button variant="primary">{fr.home.searchButton}</Button>
-              </Link>
-              <Link href="/classement">
-                <Button variant="secondary">{fr.home.secondaryLink}</Button>
-              </Link>
-              <Link href="/enseignants/nouveau">
-                <Button variant="ghost">{fr.teachers.newTitle}</Button>
+              <Link
+                href="/classement"
+                className="inline-flex items-center gap-[var(--space-2)] text-small font-semibold text-[var(--text-muted-on-dark)] hover:text-[var(--white)] underline-offset-8 hover:underline decoration-[var(--green)] decoration-2 transition-colors"
+              >
+                <span>{fr.home.secondaryLink}</span>
+                <ArrowRight className="h-4 w-4 text-[var(--green)]" />
               </Link>
             </div>
           </div>
         </Container>
       </section>
 
-      {/* Section : Les profs de l’IPERMIC (juste sous le hero) */}
+      {/* =========================================================================
+          BLOC 2 : À LA UNE (Fusion : Les mieux notés OU Profs à noter)
+          ========================================================================= */}
       <section className="bg-[var(--black-2)] py-[var(--section-y)] border-t border-[var(--line)]">
         <Container className="flex flex-col gap-[var(--space-8)]">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-[var(--space-4)]">
-            <div className="flex flex-col gap-[var(--space-2)]">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-[var(--green)]" />
-                <span className="text-xs uppercase tracking-wider font-bold text-[var(--green)]">
-                  Burkina Faso · Enseignement Supérieur
-                </span>
-              </div>
-              <h2 className="text-[var(--text-on-dark)] font-display font-bold text-2xl md:text-3xl">
-                Les profs de l’IPERMIC
-              </h2>
-              <p className="text-[var(--text-muted-on-dark)] text-small max-w-2xl">
-                Institut Panafricain d’Études et de Recherche sur les Médias, l’Information et la Communication · Ouagadougou
-              </p>
-            </div>
-            <Link
-              href="/recherche?q=IPERMIC"
-              className="inline-flex items-center gap-[var(--space-2)] text-small font-semibold text-[var(--text-on-dark)] hover:underline decoration-[var(--green)] decoration-2 underline-offset-4 shrink-0"
-            >
-              <span>Voir tous les profs</span>
-              <ArrowRight className="h-4 w-4 text-[var(--green)]" />
-            </Link>
-          </div>
-
-          {/* Défilement horizontal des cartes IPERMIC */}
-          <div className="flex gap-[var(--space-4)] overflow-x-auto pb-[var(--space-4)] snap-x">
-            {ipermicTeachers.map((teacher) => {
-              return (
-                <div
-                  key={teacher.id}
-                  className="snap-start shrink-0 w-[280px] sm:w-[320px] flex flex-col"
-                >
-                  <Card
-                    hoverEffect
-                    className="h-full flex flex-col justify-between gap-[var(--space-4)] bg-[var(--black)] relative overflow-hidden"
-                  >
-                    <div className="h-1.5 w-full absolute top-0 left-0 bg-gradient-to-r from-[var(--green)] via-[rgba(142,240,176,0.4)] to-transparent" />
-                    <div className="flex flex-col gap-[var(--space-3)] pt-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <Badge type="unverified" />
-                        <span className="text-[0.75rem] text-[var(--text-muted-on-dark)]">
-                          Non revendiqué
-                        </span>
-                      </div>
-
-                      <div className="flex flex-col gap-1.5 min-w-0">
-                        <h3 className="font-display font-semibold text-lg text-[var(--text-on-dark)] break-words-custom">
-                          {teacher.full_name}
-                        </h3>
-                        {teacher.courses && teacher.courses.length > 0 && (
-                          <div className="flex flex-col gap-1 pt-0.5">
-                            {teacher.courses.map((c) => (
-                              <p
-                                key={c.id}
-                                className="text-small text-[var(--text-muted-on-dark)] leading-snug break-words-custom"
-                              >
-                                • {c.name}
-                                {c.code ? ` (${c.code})` : ""}
-                              </p>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      <p className="text-xs text-[var(--text-muted-on-dark)] italic pt-1">
-                        Aucun avis pour l’instant
-                      </p>
-                    </div>
-
-                    <div className="pt-[var(--space-3)] border-t border-[var(--line)]">
-                      <Link href={`/enseignants/${teacher.id}`} className="block">
-                        <Button variant="secondary" size="sm" className="w-full">
-                          Donner mon avis
-                        </Button>
-                      </Link>
-                    </div>
-                  </Card>
+          {hasRankedTeachers ? (
+            /* Cas 1 : Au moins 3 profs classés */
+            <>
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-[var(--space-4)]">
+                <div className="flex flex-col gap-[var(--space-2)]">
+                  <h2 className="text-[var(--text-on-dark)] font-display font-bold text-2xl md:text-3xl">
+                    {fr.home.ratedSectionTitle}
+                  </h2>
+                  <p className="text-[var(--text-muted-on-dark)] text-small">
+                    {fr.ranking.subtitle}
+                  </p>
                 </div>
-              );
-            })}
-          </div>
-        </Container>
-      </section>
+                <Link
+                  href="/classement"
+                  className="inline-flex items-center gap-[var(--space-2)] text-small font-semibold text-[var(--text-on-dark)] hover:underline decoration-[var(--green)] decoration-2 underline-offset-4 shrink-0"
+                >
+                  <span>{fr.ranking.viewAll}</span>
+                  <ArrowRight className="h-4 w-4 text-[var(--green)]" />
+                </Link>
+              </div>
 
-      {/* Section 2 : Aperçu du classement (fond noir) */}
-      <section className="bg-[var(--black)] py-[var(--section-y)] border-t border-[var(--line)]">
-        <Container className="flex flex-col gap-[var(--space-8)]">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-[var(--space-4)]">
-            <div className="flex flex-col gap-[var(--space-2)]">
-              <h2 className="text-[var(--text-on-dark)]">{fr.ranking.homeTitle}</h2>
-              <p className="text-[var(--text-muted-on-dark)]">
-                {fr.ranking.subtitle}
-              </p>
-            </div>
-            <Link
-              href="/classement"
-              className="inline-flex items-center gap-[var(--space-2)] text-small font-semibold text-[var(--text-on-dark)] hover:underline decoration-[var(--green)] decoration-2 underline-offset-4 shrink-0"
-            >
-              <span>{fr.ranking.viewAll}</span>
-              <ArrowRight className="h-4 w-4 text-[var(--green)]" />
-            </Link>
-          </div>
-
-          {isLoading ? (
-            <div className="flex flex-col gap-[var(--space-3)]">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Skeleton key={i} className="h-[88px] w-full rounded-[var(--radius-lg)]" />
-              ))}
-            </div>
+              {isLoading ? (
+                <div className="flex flex-col gap-[var(--space-3)]">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <Skeleton key={i} className="h-[88px] w-full rounded-[var(--radius-lg)]" />
+                  ))}
+                </div>
+              ) : (
+                <div className="flex flex-col gap-[var(--space-3)]">
+                  {topTeachers.map((teacher) => (
+                    <TeacherRankRow
+                      key={teacher.id}
+                      teacher={teacher}
+                      rank={teacher.rank}
+                    />
+                  ))}
+                </div>
+              )}
+            </>
           ) : (
-            <div className="flex flex-col gap-[var(--space-3)]">
-              {topTeachers.map((teacher) => (
-                <TeacherRankRow
-                  key={teacher.id}
-                  teacher={teacher}
-                  rank={teacher.rank}
-                />
-              ))}
-            </div>
+            /* Cas 2 : Moins de 3 profs classés -> Profs à noter (6 profs IPERMIC) */
+            <>
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-[var(--space-4)]">
+                <div className="flex flex-col gap-[var(--space-2)]">
+                  <h2 className="text-[var(--text-on-dark)] font-display font-bold text-2xl md:text-3xl">
+                    {fr.home.unratedSectionTitle}
+                  </h2>
+                  <p className="text-[var(--text-muted-on-dark)] text-small">
+                    Partage ton expérience et aide tes camarades à choisir leurs cours
+                  </p>
+                </div>
+                <Link
+                  href="/recherche?q=IPERMIC"
+                  className="inline-flex items-center gap-[var(--space-2)] text-small font-semibold text-[var(--text-on-dark)] hover:underline decoration-[var(--green)] decoration-2 underline-offset-4 shrink-0"
+                >
+                  <span>Voir tous les profs</span>
+                  <ArrowRight className="h-4 w-4 text-[var(--green)]" />
+                </Link>
+              </div>
+
+              {isLoading ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-[var(--space-4)]">
+                  {Array.from({ length: 6 }).map((_, i) => (
+                    <Skeleton key={i} className="h-40 w-full rounded-[var(--radius-md)]" />
+                  ))}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-[var(--space-4)]">
+                  {ipermicTeachers.map((teacher) => {
+                    const firstCourse = teacher.courses?.[0];
+                    return (
+                      <Card
+                        key={teacher.id}
+                        hoverEffect
+                        className="flex flex-col justify-between gap-[var(--space-4)] bg-[var(--black)] p-[var(--space-5)]"
+                      >
+                        <div className="flex flex-col gap-[var(--space-2)]">
+                          <div className="flex items-center justify-between gap-2">
+                            <Badge type="unverified" />
+                            <span className="text-xs text-[var(--text-muted-on-dark)] italic">
+                              Aucun avis pour l’instant
+                            </span>
+                          </div>
+                          <h3 className="font-display font-semibold text-lg text-[var(--text-on-dark)] break-words-custom">
+                            {teacher.full_name}
+                          </h3>
+                          {firstCourse && (
+                            <p className="text-small text-[var(--text-muted-on-dark)] line-clamp-1">
+                              {firstCourse.name}
+                              {firstCourse.code ? ` (${firstCourse.code})` : ""}
+                            </p>
+                          )}
+                        </div>
+
+                        <Link href={`/enseignants/${teacher.id}`}>
+                          <Button variant="secondary" size="sm" className="w-full">
+                            Donner un avis
+                          </Button>
+                        </Link>
+                      </Card>
+                    );
+                  })}
+                </div>
+              )}
+            </>
           )}
         </Container>
       </section>
 
-      {/* Section 3 : Derniers avis (fond noir-2) */}
-      <section className="bg-[var(--black-2)] py-[var(--section-y)] border-t border-[var(--line)]">
-        <Container className="flex flex-col gap-[var(--space-8)]">
-          <div className="flex flex-col gap-[var(--space-2)]">
-            <h2 className="text-[var(--text-on-dark)]">Derniers avis</h2>
-            <p className="text-[var(--text-muted-on-dark)]">
-              Publiés sans identité d’auteur, avec leur niveau de confiance.
-            </p>
-          </div>
-
-          <div className="flex gap-[var(--space-4)] overflow-x-auto pb-[var(--space-4)] snap-x">
-            {latestReviews.map((review) => (
-              <Link
-                key={review.id}
-                href={`/enseignants/${review.teacher_id}`}
-                className="snap-start shrink-0 w-[300px] sm:w-[340px] block"
-              >
-                <Card hoverEffect className="h-full flex flex-col justify-between gap-[var(--space-4)] bg-[var(--black)]">
-                  <div className="flex flex-col gap-[var(--space-3)]">
-                    <div className="flex items-center justify-between gap-[var(--space-2)]">
-                      <StarRating rating={review.rating} size="sm" />
-                      <Badge
-                        type={
-                          review.confidence_level === "verified"
-                            ? "verified_review"
-                            : review.confidence_level === "student_verified"
-                            ? "verified_student"
-                            : "unverified"
-                        }
-                      />
-                    </div>
-                    <p className="text-small text-[var(--text-on-dark)] line-clamp-3">
-                      « {review.comment} »
-                    </p>
-                  </div>
-
-                  <div className="pt-[var(--space-3)] border-t border-[var(--line)] flex flex-col gap-0.5">
-                    <span className="text-small font-semibold text-[var(--text-on-dark)] truncate">
-                      {review.teacher_name}
-                    </span>
-                    <span className="text-small text-[var(--text-muted-on-dark)] truncate">
-                      {review.display_author}
-                    </span>
-                  </div>
-                </Card>
-              </Link>
-            ))}
-          </div>
-        </Container>
-      </section>
-
-      {/* Section 4 : Comment ça marche (fond blanc) */}
+      {/* =========================================================================
+          BLOC 3 : COMMENT ÇA MARCHE (Fond blanc, 3 étapes courtes + lien vérification)
+          ========================================================================= */}
       <section className="bg-[var(--white)] text-[var(--text-on-light)] py-[var(--section-y)]">
-        <Container className="flex flex-col gap-[var(--space-12)]">
-          <div className="flex flex-col gap-[var(--space-2)] max-w-2xl">
-            <h2 className="text-[var(--text-on-light)]">
-              {fr.home.howItWorksTitle}
-            </h2>
-            <p className="text-[var(--text-muted-on-light)]">
-              {fr.home.howItWorksSubtitle}
-            </p>
+        <Container className="flex flex-col gap-[var(--space-8)]">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-[var(--space-4)]">
+            <div className="flex flex-col gap-[var(--space-2)] max-w-xl">
+              <h2 className="text-[var(--text-on-light)] font-display font-bold text-2xl md:text-3xl">
+                {fr.home.howItWorksTitle}
+              </h2>
+              <p className="text-[var(--text-muted-on-light)] text-small">
+                {fr.home.howItWorksSubtitle}
+              </p>
+            </div>
+            <Link
+              href="/verification"
+              className="inline-flex items-center gap-1.5 text-small font-semibold text-[var(--black)] hover:underline underline-offset-4 shrink-0"
+            >
+              <span>{fr.home.verifyLink}</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-[var(--space-6)]">
             {[
               {
                 num: "1",
-                title: "1. Prouve que tu es étudiant(e)",
-                desc: "Prends une photo nette de ton attestation d’inscription ou de ta carte d’étudiant. Elle n’est jamais publiée.",
+                title: fr.home.step1Title,
+                desc: fr.home.step1Desc,
               },
               {
                 num: "2",
-                title: "2. Trouve ton professeur",
-                desc: "Recherche sa fiche ou crée-la si elle n’existe pas encore, quelle que soit ton école ou université.",
+                title: fr.home.step2Title,
+                desc: fr.home.step2Desc,
               },
               {
                 num: "3",
-                title: "3. Donne ton avis",
-                desc: "Ton avis est publié anonymement avec son niveau de confiance issu de la vérification.",
+                title: fr.home.step3Title,
+                desc: fr.home.step3Desc,
               },
             ].map((step) => (
-              <Card key={step.num} tone="light" className="flex flex-col gap-[var(--space-4)]">
-                <span className="w-10 h-10 rounded-full bg-[var(--black)] text-[var(--white)] font-display font-bold text-lg flex items-center justify-center">
+              <Card
+                key={step.num}
+                tone="light"
+                className="flex flex-col gap-[var(--space-3)] p-[var(--space-5)] border-[var(--line-light)]"
+              >
+                <span className="w-8 h-8 rounded-full bg-[var(--black)] text-[var(--white)] font-display font-bold text-sm flex items-center justify-center">
                   {step.num}
                 </span>
-                <h3 className="text-[var(--text-on-light)] font-display font-bold">{step.title}</h3>
-                <p className="text-[var(--text-muted-on-light)]">{step.desc}</p>
+                <h3 className="text-[var(--text-on-light)] font-display font-bold text-base">
+                  {step.title}
+                </h3>
+                <p className="text-small text-[var(--text-muted-on-light)] leading-snug">
+                  {step.desc}
+                </p>
               </Card>
             ))}
           </div>
         </Container>
       </section>
 
-      {/* Section 5 : Les niveaux de confiance (fond noir) */}
-      <section className="bg-[var(--black)] py-[var(--section-y)]">
-        <Container className="flex flex-col gap-[var(--space-8)]">
-          <div className="flex flex-col gap-[var(--space-2)] max-w-2xl">
-            <h2 className="text-[var(--text-on-dark)]">
-              Les niveaux de confiance
-            </h2>
-            <p className="text-[var(--text-muted-on-dark)]">
-              Chaque avis affiche clairement ce que la plateforme a pu vérifier.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-[var(--space-6)]">
-            <Card className="flex flex-col gap-[var(--space-4)]">
-              <div>
-                <Badge type="verified_review" />
-              </div>
-              <p className="text-[var(--text-on-dark)]">
-                L’étudiant(e) a prouvé son inscription, l’enseignant a confirmé son identité et ce cours précis.
-              </p>
-            </Card>
-
-            <Card className="flex flex-col gap-[var(--space-4)]">
-              <div>
-                <Badge type="verified_student" />
-              </div>
-              <p className="text-[var(--text-on-dark)]">
-                L’étudiant(e) est vérifié(e) dans cet établissement, mais l’enseignant n’a pas encore confirmé sa fiche.
-              </p>
-            </Card>
-
-            <Card className="flex flex-col gap-[var(--space-4)]">
-              <div>
-                <Badge type="unverified" />
-              </div>
-              <p className="text-[var(--text-on-dark)]">
-                Aucune pièce justificative n’a encore été validée pour cet avis.
-              </p>
-            </Card>
-          </div>
-
-          <WarningBanner />
+      {/* =========================================================================
+          BLOC 4 : BANDE ENSEIGNANT (Bande fine)
+          ========================================================================= */}
+      <section className="bg-[var(--black-2)] border-t border-[var(--line)] py-[var(--space-6)]">
+        <Container className="flex flex-col sm:flex-row items-center justify-between gap-[var(--space-4)] text-center sm:text-left">
+          <p className="text-small text-[var(--text-on-dark)]">
+            {fr.home.teacherBanner}
+          </p>
+          <Link href="/recherche">
+            <Button variant="secondary" size="sm">
+              Revendiquer ma fiche
+            </Button>
+          </Link>
         </Container>
       </section>
 
-      {/* Section 6 : Vous êtes enseignant ? (fond blanc) */}
-      <section className="bg-[var(--white)] text-[var(--text-on-light)] py-[var(--section-y)]">
-        <Container>
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-[var(--space-8)]">
-            <div className="flex flex-col gap-[var(--space-3)] max-w-2xl">
-              <h2 className="text-[var(--text-on-light)]">
-                Vous êtes enseignant ?
-              </h2>
-              <p className="text-[var(--text-muted-on-light)]">
-                Revendiquez votre fiche en quelques minutes pour confirmer vos établissements et vos cours. Les avis des étudiants restent anonymes et s’appuient sur des pièces vérifiées.
-              </p>
-            </div>
-            <div className="shrink-0">
-              <Link href="/recherche">
-                <Button variant="primary" tone="light" size="lg">
-                  Revendiquer votre fiche
-                </Button>
-              </Link>
-            </div>
-          </div>
-        </Container>
-      </section>
+      {/* COMPOSANTS SECONDAIRES GARDÉS EN RÉSERVE HORS AFFICHAGE (Non rendus à l'écran) */}
+      <div className="hidden" aria-hidden="true">
+        {/* Réservé pour usage futur : carrousel avis récents */}
+        {latestReviews.length > 0 && <span data-cached-reviews={latestReviews.length} />}
+      </div>
     </div>
   );
 }

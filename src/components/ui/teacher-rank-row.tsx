@@ -8,70 +8,68 @@ import { Badge } from "@/components/ui/badge";
 export interface TeacherRankRowProps {
   teacher: TeacherWithDetails;
   rank?: number;
+  movement?: "up" | "down" | "equal";
 }
 
-export function TeacherRankRow({ teacher, rank }: TeacherRankRowProps) {
+export function TeacherRankRow({ teacher, rank, movement = "equal" }: TeacherRankRowProps) {
   const mainInst = teacher.institutions[0];
   const instLabel = mainInst
     ? `${mainInst.name}${mainInst.country ? ` · ${mainInst.country}` : ""}`
     : "Établissement non renseigné";
   const isTop3 = typeof rank === "number" && rank >= 1 && rank <= 3;
 
+  const renderMovement = () => {
+    if (movement === "up") {
+      return <span className="text-xs font-bold text-[var(--green)]">▲</span>;
+    }
+    if (movement === "down") {
+      return <span className="text-xs font-bold text-red-400">▼</span>;
+    }
+    return <span className="text-xs font-semibold text-[var(--text-muted-on-dark)]">=</span>;
+  };
+
   return (
     <Link
       href={`/enseignants/${teacher.id}`}
-      className="group block rounded-[var(--radius-lg)] bg-[var(--black-2)] border border-[var(--line)] hover:bg-[var(--black-3)] hover:border-[rgba(142,240,176,0.4)] transition-all duration-[var(--dur-base)] ease-[var(--ease-out)] px-[var(--space-4)] sm:px-[var(--space-6)] py-[var(--space-4)]"
+      className="group block rounded-[var(--radius-lg)] bg-[var(--black-2)] border border-[var(--line)] hover:bg-[var(--black-3)] hover:border-[rgba(142,240,176,0.4)] transition-all duration-[var(--dur-base)] ease-[var(--ease-out)] px-[var(--space-4)] sm:px-[var(--space-6)] py-[var(--space-3.5)]"
     >
-      {/* Desktop layout */}
+      {/* Desktop layout : rang, mouvement (▲ ▼ =), nom + école en sous-ligne, note (étoiles + chiffre) et avis en petit, badge */}
       <div className="hidden md:flex items-center gap-[var(--space-4)]">
         {typeof rank === "number" && (
-          <div className="w-[56px] shrink-0 flex items-center justify-center">
+          <div className="w-[64px] shrink-0 flex items-center gap-2">
             <span
               className={`font-display font-bold tabular-nums flex items-center justify-center ${
                 isTop3
-                  ? "w-10 h-10 rounded-full bg-[var(--green)] text-[var(--on-green)] text-lg"
-                  : "text-xl text-[var(--white)]"
+                  ? "w-8 h-8 rounded-full bg-[var(--green)] text-[var(--on-green)] text-base"
+                  : "text-lg text-[var(--white)]"
               }`}
             >
               {rank}
             </span>
+            <div className="w-4 flex justify-center">{renderMovement()}</div>
           </div>
         )}
 
         <div className="flex-1 min-w-0 pr-2">
-          <p className="font-display font-semibold text-lg text-[var(--text-on-dark)] group-hover:text-[var(--green)] transition-colors break-words-custom">
+          <p className="font-display font-semibold text-base text-[var(--text-on-dark)] group-hover:text-[var(--green)] transition-colors break-words-custom">
             {teacher.full_name}
           </p>
-          <p className="text-small text-[var(--text-muted-on-dark)] break-words-custom">
+          <p className="text-xs text-[var(--text-muted-on-dark)] truncate">
             {instLabel}
           </p>
-          {teacher.courses && teacher.courses.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mt-1.5">
-              {teacher.courses.map((course) => (
-                <span
-                  key={course.id}
-                  className="inline-flex items-center px-2 py-0.5 rounded-[var(--radius-sm)] text-[0.75rem] font-medium bg-[var(--black-3)] text-[var(--text-muted-on-dark)] border border-[var(--line)]"
-                >
-                  {course.code ? `${course.code} · ` : ""}
-                  {course.name}
-                </span>
-              ))}
-            </div>
-          )}
         </div>
 
-        <div className="flex items-center gap-[var(--space-3)] shrink-0">
+        <div className="flex items-center gap-[var(--space-2)] shrink-0">
           <StarRating rating={teacher.averageRating} size="sm" />
-          <span className="font-semibold tabular-nums text-[var(--text-on-dark)] w-8 text-right">
-            {teacher.totalReviews > 0 ? teacher.averageRating.toFixed(1) : "—"}
+          <span className="font-semibold text-small tabular-nums text-[var(--text-on-dark)]">
+            {teacher.averageRating > 0 ? teacher.averageRating.toFixed(1) : "—"}
+          </span>
+          <span className="text-xs text-[var(--text-muted-on-dark)] tabular-nums pl-1">
+            ({teacher.totalReviews})
           </span>
         </div>
 
-        <div className="w-24 text-right text-small text-[var(--text-muted-on-dark)] tabular-nums shrink-0">
-          {teacher.totalReviews} avis
-        </div>
-
-        <div className="w-40 flex justify-end shrink-0">
+        <div className="w-36 flex justify-end shrink-0">
           {teacher.status === "verified" ? (
             <Badge type="verified_teacher" />
           ) : (
@@ -80,73 +78,42 @@ export function TeacherRankRow({ teacher, rank }: TeacherRankRowProps) {
         </div>
 
         <ArrowRight
-          className="h-5 w-5 text-[var(--text-muted-on-dark)] group-hover:text-[var(--green)] group-hover:translate-x-1 transition-all duration-[var(--dur-fast)] shrink-0"
+          className="h-4 w-4 text-[var(--text-muted-on-dark)] group-hover:text-[var(--green)] group-hover:translate-x-1 transition-all duration-[var(--dur-fast)] shrink-0"
           aria-hidden="true"
         />
       </div>
 
-      {/* Mobile layout (responsive stack) */}
-      <div className="flex md:hidden flex-col gap-[var(--space-2)]">
-        <div className="flex items-start justify-between gap-[var(--space-3)]">
-          <div className="flex items-start gap-[var(--space-3)] min-w-0 flex-1">
-            {typeof rank === "number" && (
-              <span
-                className={`font-display font-bold tabular-nums shrink-0 mt-0.5 flex items-center justify-center ${
-                  isTop3
-                    ? "w-7 h-7 rounded-full bg-[var(--green)] text-[var(--on-green)] text-small"
-                    : "w-6 text-base text-[var(--white)]"
-                }`}
-              >
-                {rank}
-              </span>
-            )}
-            <div className="min-w-0 flex-1">
-              <span className="font-display font-semibold text-base text-[var(--text-on-dark)] group-hover:text-[var(--green)] transition-colors break-words-custom block">
-                {teacher.full_name}
-              </span>
-              <p className="text-[0.8125rem] text-[var(--text-muted-on-dark)] break-words-custom mt-0.5">
-                {instLabel}
-              </p>
-              {teacher.courses && teacher.courses.length > 0 && (
-                <div className="flex flex-wrap gap-1 mt-1">
-                  {teacher.courses.map((course) => (
-                    <span
-                      key={course.id}
-                      className="inline-flex items-center px-1.5 py-0.5 rounded-[var(--radius-sm)] text-[0.6875rem] font-medium bg-[var(--black-3)] text-[var(--text-muted-on-dark)] border border-[var(--line)]"
-                    >
-                      {course.code ? `${course.code} · ` : ""}
-                      {course.name}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="flex flex-col items-end gap-1 shrink-0">
-            <div className="flex items-center gap-1.5">
-              <StarRating rating={teacher.averageRating} size="sm" />
-              <span className="font-semibold text-small tabular-nums text-[var(--text-on-dark)]">
-                {teacher.totalReviews > 0 ? teacher.averageRating.toFixed(1) : "—"}
-              </span>
-            </div>
-            <span className="text-[0.75rem] text-[var(--text-muted-on-dark)] tabular-nums">
-              {teacher.totalReviews} avis
+      {/* Mobile layout : cartes à deux lignes (L1: rang et nom ; L2: école, note et badge) */}
+      <div className="flex md:hidden flex-col gap-1.5">
+        {/* Ligne 1 : Rang, mouvement et nom */}
+        <div className="flex items-center gap-2 min-w-0">
+          {typeof rank === "number" && (
+            <span
+              className={`font-display font-bold tabular-nums shrink-0 flex items-center justify-center ${
+                isTop3
+                  ? "w-6 h-6 rounded-full bg-[var(--green)] text-[var(--on-green)] text-xs"
+                  : "text-small text-[var(--white)] w-5"
+              }`}
+            >
+              {rank}
             </span>
-          </div>
+          )}
+          {renderMovement()}
+          <span className="font-display font-semibold text-small text-[var(--text-on-dark)] group-hover:text-[var(--green)] transition-colors truncate">
+            {teacher.full_name}
+          </span>
         </div>
 
-        <div className="flex items-center justify-between pt-[var(--space-2)] border-t border-[var(--line)]">
-          <div>
-            {teacher.status === "verified" ? (
-              <Badge type="verified_teacher" />
-            ) : (
-              <Badge type="unverified" />
-            )}
+        {/* Ligne 2 : École, note et badge */}
+        <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-muted-on-dark)] pt-0.5">
+          <span className="truncate flex-1">{instLabel}</span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span className="text-[var(--text-on-dark)] font-medium tabular-nums">
+              ★ {teacher.averageRating > 0 ? teacher.averageRating.toFixed(1) : "—"}
+            </span>
+            <span>({teacher.totalReviews})</span>
+            {teacher.status === "verified" && <Badge type="verified_teacher" />}
           </div>
-          <span className="text-[0.75rem] font-medium text-[var(--green)] inline-flex items-center gap-1">
-            Voir la fiche <ArrowRight className="h-3 w-3" />
-          </span>
         </div>
       </div>
     </Link>
