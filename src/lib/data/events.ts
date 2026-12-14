@@ -89,8 +89,10 @@ export function trackEvent(type: EventType, details?: Record<string, any>): void
       void supabase
         .from("events")
         .insert({
-          event_type: type,
-          metadata: payload,
+          visitor_id: visitorId,
+          event_name: type,
+          properties: payload,
+          page_url: window.location.pathname + window.location.search,
         })
         .then(() => {}, () => {});
     }
