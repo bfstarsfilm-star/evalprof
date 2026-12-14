@@ -26,7 +26,7 @@ interface AuthContextType {
     fullName: string;
     role: "student" | "teacher";
     country?: string;
-  }) => Promise<{ error?: string }>;
+  }) => Promise<{ error?: string; needsEmailConfirmation?: boolean }>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<{ error?: string }>;
   refreshProfile: () => Promise<void>;
@@ -55,7 +55,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const supabase = createClient();
 
-  const loadProfile = async (userId: string, userEmail: string) => {
+  const loadProfile = async (
+    userId: string,
+    userEmail: string,
+    fallbackMeta?: { role?: string; full_name?: string; country?: string | null }
+  ) => {
     if (supabase) {
       const { data, error } = await supabase
         .from("profiles")
@@ -72,6 +76,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setAuthCookies(loadedProfile.role, userEmail);
         return loadedProfile;
       }
+
+      // Repli si la ligne profiles n'est pas encore lisible ou créée
+      const fallbackRole: UserRole =
+        fallbackMeta?.role === "teacher" ? "teacher" : "student";
+      const fallbackProfile: Profile = {
+        id: userId,
+        role: fallbackRole,
+        full_name: fallbackMeta?.full_name || userEmail.split("@")[0] || "Étudiant",
+        country: fallbackMeta?.country ?? null,
+        created_at: new Date().toISOString(),
+        email: userEmail,
+      };
+      setProfile(fallbackProfile);
+      setAuthCookies(fallbackRole, userEmail);
+      return fallbackProfile;
     }
     return null;
   };
@@ -164,7 +183,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           email: data.user.email || "",
         };
         setUser(currentSession);
-        const p = await loadProfile(currentSession.id, currentSession.email);
+        const p = await loadProfile(
+          currentSession.id,
+          currentSession.email,
+          data.user.user_metadata as any
+        );
         if (p) {
           setAuthCookies(p.role, currentSession.email);
         }
@@ -220,6 +243,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (data.user) {
+        const hasSession = Boolean(data.session);
+        if (!hasSession) {
+          return { needsEmailConfirmation: true };
+        }
+
         const currentSession: UserSession = {
           id: data.user.id,
           email: data.user.email || "",

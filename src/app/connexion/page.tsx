@@ -49,7 +49,8 @@ function LoginForm() {
         return;
       }
       success(fr.auth.loginSuccess);
-      router.push(nextUrl);
+      router.replace(nextUrl);
+      router.refresh();
     } catch (err: any) {
       toastError(err.message || fr.common.error);
       setIsLoading(false);
@@ -71,8 +72,7 @@ function LoginForm() {
         setIsLoading(false);
         return;
       }
-      success("Connexion réussie avec Google !");
-      router.push(nextUrl);
+      // signInWithGoogle redirige le navigateur vers Google
     } catch (err: any) {
       toastError(err.message || fr.common.error);
       setIsLoading(false);

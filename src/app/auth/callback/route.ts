@@ -32,11 +32,42 @@ export async function GET(request: Request) {
 
       const { data, error } = await supabase.auth.exchangeCodeForSession(code);
       if (!error && data?.user) {
-        const role = searchParams.get("role");
-        if (role === "teacher" || role === "student") {
-          await supabase.from("profiles").update({ role }).eq("id", data.user.id);
+        const roleParam = searchParams.get("role");
+        let resolvedRole =
+          roleParam === "teacher" || roleParam === "student" ? roleParam : "student";
+
+        if (roleParam === "teacher" || roleParam === "student") {
+          await supabase
+            .from("profiles")
+            .update({ role: roleParam })
+            .eq("id", data.user.id);
+        } else {
+          const { data: profileRow } = await supabase
+            .from("profiles")
+            .select("role")
+            .eq("id", data.user.id)
+            .single();
+          if (profileRow?.role) {
+            resolvedRole = profileRow.role;
+          }
         }
-        return NextResponse.redirect(`${origin}${next}`);
+
+        const response = NextResponse.redirect(`${origin}${next}`);
+        response.cookies.set("profclass_auth_role", resolvedRole, {
+          path: "/",
+          maxAge: 604800,
+          sameSite: "lax",
+        });
+        response.cookies.set(
+          "profclass_auth_email",
+          encodeURIComponent(data.user.email || ""),
+          {
+            path: "/",
+            maxAge: 604800,
+            sameSite: "lax",
+          }
+        );
+        return response;
       }
     }
   }

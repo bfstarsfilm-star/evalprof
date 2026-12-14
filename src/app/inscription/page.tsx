@@ -66,8 +66,15 @@ function RegisterForm() {
         return;
       }
 
+      if (res.needsEmailConfirmation) {
+        success("Compte créé ! Vérifie ta boîte mail pour confirmer ton adresse avant de te connecter.");
+        setIsLoading(false);
+        return;
+      }
+
       success(fr.auth.registerSuccess);
-      router.push(nextUrl);
+      router.replace(nextUrl);
+      router.refresh();
     } catch (err: any) {
       toastError(err.message || fr.common.error);
       setIsLoading(false);
@@ -83,8 +90,7 @@ function RegisterForm() {
         setIsLoading(false);
         return;
       }
-      success("Inscription réussie avec Google !");
-      router.push(nextUrl);
+      // signInWithGoogle redirige le navigateur vers Google
     } catch (err: any) {
       toastError(err.message || fr.common.error);
       setIsLoading(false);
