@@ -161,7 +161,11 @@ function LoginForm() {
       <div className="text-small text-[var(--text-muted-on-dark)] border-t border-[var(--line)] pt-[var(--space-4)]">
         {fr.auth.noAccountPrompt}{" "}
         <Link
-          href="/inscription"
+          href={
+            nextUrl && nextUrl !== "/compte"
+              ? `/inscription?next=${encodeURIComponent(nextUrl)}`
+              : "/inscription"
+          }
           className="text-[var(--text-on-dark)] font-semibold hover:underline decoration-[var(--green)] underline-offset-4"
         >
           {fr.auth.submitRegister}

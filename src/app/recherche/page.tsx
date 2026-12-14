@@ -266,7 +266,11 @@ function SearchContent() {
                 return (
                   <Link
                     key={teacher.id}
-                    href={`/enseignants/${teacher.id}`}
+                    href={
+                      teacher.totalReviews === 0
+                        ? `/enseignants/${teacher.id}?avis=1`
+                        : `/enseignants/${teacher.id}`
+                    }
                     className="block group"
                   >
                     <Card
@@ -283,18 +287,24 @@ function SearchContent() {
                         </span>
                       </div>
 
-                      {/* Note et nombre d'avis */}
-                      <div className="flex items-center gap-2 shrink-0">
-                        <div className="flex items-center gap-1.5">
-                          <StarRating rating={teacher.averageRating} size="sm" />
-                          <span className="font-bold text-small text-[var(--text-on-dark)] tabular-nums">
-                            {teacher.averageRating > 0 ? teacher.averageRating.toFixed(1) : "—"}
+                      {/* Note et nombre d'avis (ou incitation douce si aucun avis) */}
+                      {teacher.totalReviews === 0 ? (
+                        <span className="text-xs font-semibold text-[var(--green)] shrink-0">
+                          {fr.search.noReviewCta}
+                        </span>
+                      ) : (
+                        <div className="flex items-center gap-2 shrink-0">
+                          <div className="flex items-center gap-1.5">
+                            <StarRating rating={teacher.averageRating} size="sm" />
+                            <span className="font-bold text-small text-[var(--text-on-dark)] tabular-nums">
+                              {teacher.averageRating.toFixed(1)}
+                            </span>
+                          </div>
+                          <span className="text-xs text-[var(--text-muted-on-dark)] tabular-nums">
+                            ({teacher.totalReviews})
                           </span>
                         </div>
-                        <span className="text-xs text-[var(--text-muted-on-dark)] tabular-nums">
-                          ({teacher.totalReviews})
-                        </span>
-                      </div>
+                      )}
 
                       {/* Badge */}
                       <div className="hidden sm:block shrink-0">

@@ -262,9 +262,9 @@ export default function HomePage() {
                           )}
                         </div>
 
-                        <Link href={`/enseignants/${teacher.id}`}>
+                        <Link href={`/enseignants/${teacher.id}?avis=1`}>
                           <Button variant="secondary" size="sm" className="w-full">
-                            Donner un avis
+                            {fr.teachers.leaveReviewButton}
                           </Button>
                         </Link>
                       </Card>
@@ -300,40 +300,65 @@ export default function HomePage() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-[var(--space-6)]">
-            {[
-              {
-                num: "1",
-                title: fr.home.step1Title,
-                desc: fr.home.step1Desc,
-              },
-              {
-                num: "2",
-                title: fr.home.step2Title,
-                desc: fr.home.step2Desc,
-              },
-              {
-                num: "3",
-                title: fr.home.step3Title,
-                desc: fr.home.step3Desc,
-              },
-            ].map((step) => (
-              <Card
-                key={step.num}
-                tone="light"
-                className="flex flex-col gap-[var(--space-3)] p-[var(--space-5)] border-[var(--line-light)]"
-              >
-                <span className="w-8 h-8 rounded-full bg-[var(--black)] text-[var(--white)] font-display font-bold text-sm flex items-center justify-center">
-                  {step.num}
-                </span>
-                <h3 className="text-[var(--text-on-light)] font-display font-bold text-base">
-                  {step.title}
+          <div className="flex flex-col divide-y divide-[var(--line-light)] border-t border-b border-[var(--line-light)]">
+            {/* Ligne 1 : Preuve étudiante -> extrait réel badge */}
+            <div className="py-[var(--space-6)] flex flex-col md:flex-row md:items-center justify-between gap-[var(--space-4)] text-left">
+              <div className="flex flex-col gap-1 max-w-xl">
+                <h3 className="text-[var(--text-on-light)] font-display font-bold text-lg">
+                  {fr.home.step1Title}
                 </h3>
                 <p className="text-small text-[var(--text-muted-on-light)] leading-snug">
-                  {step.desc}
+                  {fr.home.step1Desc}
                 </p>
-              </Card>
-            ))}
+              </div>
+              <div className="shrink-0 flex items-center gap-2 rounded-[var(--radius-md)] bg-[var(--black)] px-3.5 py-2 w-fit">
+                <Badge type="verified_student" />
+              </div>
+            </div>
+
+            {/* Ligne 2 : Trouver son prof -> extrait réel ligne du classement */}
+            <div className="py-[var(--space-6)] flex flex-col md:flex-row md:items-center justify-between gap-[var(--space-4)] text-left">
+              <div className="flex flex-col gap-1 max-w-xl">
+                <h3 className="text-[var(--text-on-light)] font-display font-bold text-lg">
+                  {fr.home.step2Title}
+                </h3>
+                <p className="text-small text-[var(--text-muted-on-light)] leading-snug">
+                  {fr.home.step2Desc}
+                </p>
+              </div>
+              <div className="shrink-0 flex items-center gap-3 rounded-[var(--radius-md)] bg-[var(--black)] text-[var(--white)] px-3.5 py-2 text-xs w-fit">
+                <span className="font-bold text-[var(--green)]">N° 1</span>
+                <span className="font-semibold">IPERMIC</span>
+                <span className="text-[var(--text-muted-on-dark)]">Ouagadougou</span>
+              </div>
+            </div>
+
+            {/* Ligne 3 : Donner son avis -> extrait réel rangée d'étoiles */}
+            <div className="py-[var(--space-6)] flex flex-col md:flex-row md:items-center justify-between gap-[var(--space-4)] text-left">
+              <div className="flex flex-col gap-1 max-w-xl">
+                <h3 className="text-[var(--text-on-light)] font-display font-bold text-lg">
+                  {fr.home.step3Title}
+                </h3>
+                <p className="text-small text-[var(--text-muted-on-light)] leading-snug">
+                  {fr.home.step3Desc}
+                </p>
+              </div>
+              <div className="shrink-0 flex items-center gap-1 rounded-[var(--radius-md)] bg-[var(--black)] px-3.5 py-2 w-fit" aria-hidden="true">
+                {[1, 2, 3, 4, 5].map((s) => (
+                  <Star
+                    key={s}
+                    className={`h-4 w-4 ${
+                      s <= 4
+                        ? "fill-[var(--green)] text-[var(--green)]"
+                        : "text-[var(--text-muted-on-dark)]"
+                    }`}
+                  />
+                ))}
+                <span className="ml-1.5 text-xs font-bold text-[var(--white)] tabular-nums">
+                  4,6
+                </span>
+              </div>
+            </div>
           </div>
         </Container>
       </section>

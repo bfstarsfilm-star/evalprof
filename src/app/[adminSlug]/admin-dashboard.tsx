@@ -20,7 +20,11 @@ import {
   TeacherWithDetails,
   resetDemoData,
 } from "@/lib/data/teachers";
-import { getEvents, AnalyticsEvent } from "@/lib/data/events";
+import {
+  getEvents,
+  getReviewFunnelMetrics,
+  AnalyticsEvent,
+} from "@/lib/data/events";
 import { getWaitlistEntries, WaitlistEntry } from "@/lib/data/waitlist";
 import { fr } from "@/content/fr";
 import {
@@ -649,8 +653,62 @@ export function AdminDashboard({ adminEmail }: AdminDashboardProps) {
         )}
 
         {/* CONTENU ONGLET 4 : ÉVÉNEMENTS & INTÉRÊTS */}
-        {activeTab === "analytics" && (
+        {activeTab === "analytics" && (() => {
+          const funnel = getReviewFunnelMetrics(events, 7);
+          return (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-[var(--space-6)]">
+            <Card className="md:col-span-2 flex flex-col gap-[var(--space-4)] p-[var(--space-6)]">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-lg font-semibold font-display">
+                    Parcours « premier avis » (7 derniers jours)
+                  </h2>
+                  <p className="text-small text-[var(--text-muted-on-dark)]">
+                    Taux de publication et abandons par étape selon les événements mesurés.
+                  </p>
+                </div>
+                <span className="text-sm font-bold text-[var(--green)] tabular-nums">
+                  Taux de publication : {funnel.publishRate}% ({funnel.published}/{funnel.clicks})
+                </span>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-small border-collapse">
+                  <thead>
+                    <tr className="border-b border-[var(--line)] text-xs text-[var(--text-muted-on-dark)]">
+                      <th className="py-2 pr-4 font-semibold">Indicateur</th>
+                      <th className="py-2 px-4 font-semibold text-right">Nombre (7 j)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--line)]">
+                    <tr>
+                      <td className="py-2 pr-4">Clics sur « Donne ton avis »</td>
+                      <td className="py-2 px-4 text-right tabular-nums">{funnel.clicks}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2 pr-4">Avis publiés</td>
+                      <td className="py-2 px-4 text-right tabular-nums text-[var(--green)] font-semibold">{funnel.published}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2 pr-4">Abandons à l’étape 1 (Note)</td>
+                      <td className="py-2 px-4 text-right tabular-nums">{funnel.abandonsByStep.note}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2 pr-4">Abandons à l’étape 2 (Cours)</td>
+                      <td className="py-2 px-4 text-right tabular-nums">{funnel.abandonsByStep.cours}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2 pr-4">Abandons à l’étape 3 (Commentaire)</td>
+                      <td className="py-2 px-4 text-right tabular-nums">{funnel.abandonsByStep.commentaire}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2 pr-4">Abandons à l’étape Compte</td>
+                      <td className="py-2 px-4 text-right tabular-nums">{funnel.abandonsByStep.compte}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </Card>
             <Card className="flex flex-col gap-[var(--space-4)] p-[var(--space-6)]">
               <div>
                 <h2 className="text-lg font-semibold font-display">
@@ -724,7 +782,8 @@ export function AdminDashboard({ adminEmail }: AdminDashboardProps) {
               )}
             </Card>
           </div>
-        )}
+          );
+        })()}
 
         {/* Encart S7 : Analyse automatique des documents : bientôt disponible */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-[var(--space-4)] p-[var(--space-4)] rounded-[var(--radius-md)] bg-[var(--black-2)] border border-[var(--line)] text-small shadow-1">

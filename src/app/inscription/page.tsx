@@ -18,10 +18,11 @@ function RegisterForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextUrl = searchParams.get("next") || "/compte";
+  const initialRole = searchParams.get("role") === "teacher" ? "teacher" : "student";
   const { signUp, signInWithGoogle } = useAuth();
   const { success, error: toastError } = useToast();
 
-  const [role, setRole] = useState<"student" | "teacher">("student");
+  const [role, setRole] = useState<"student" | "teacher">(initialRole);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -213,7 +214,11 @@ function RegisterForm() {
       <div className="text-small text-[var(--text-muted-on-dark)] border-t border-[var(--line)] pt-[var(--space-4)]">
         {fr.auth.haveAccountPrompt}{" "}
         <Link
-          href="/connexion"
+          href={
+            nextUrl && nextUrl !== "/compte"
+              ? `/connexion?next=${encodeURIComponent(nextUrl)}`
+              : "/connexion"
+          }
           className="text-[var(--text-on-dark)] font-semibold hover:underline decoration-[var(--green)] underline-offset-4"
         >
           {fr.auth.submitLogin}

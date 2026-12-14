@@ -1,25 +1,21 @@
 ﻿"use client";
 
-import React, { useState, useEffect, use } from "react";
+import React, { useState, useEffect, use, useRef } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Container } from "@/components/layout/container";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { WarningBanner } from "@/components/ui/warning-banner";
 import { StarRating, RatingDistribution } from "@/components/ui/rating";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Sheet } from "@/components/ui/sheet";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useToast } from "@/components/ui/toast";
 import {
   getTeacherById,
   getTeacherReviews,
-  saveReview,
-  deleteReview,
-  addCourseToTeacher,
+  searchTeachers,
   TeacherWithDetails,
   PublicReviewItem,
 } from "@/lib/data/teachers";
@@ -33,11 +29,11 @@ import {
   Copy,
   MessageCircle,
   Flag,
-  Trash2,
   CheckCircle2,
-  Plus,
+  ArrowRight,
 } from "lucide-react";
 import { ComingSoonModal } from "@/components/ui/coming-soon-modal";
+import { FirstReviewSheet } from "@/components/reviews/first-review-sheet";
 import { trackEvent } from "@/lib/data/events";
 
 interface TeacherPageProps {
@@ -47,10 +43,12 @@ interface TeacherPageProps {
 export default function TeacherDetailPage({ params }: TeacherPageProps) {
   const { id: teacherId } = use(params);
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { user, profile } = useAuth();
   const { success, error: toastError } = useToast();
 
   const [teacher, setTeacher] = useState<TeacherWithDetails | null>(null);
+  const [peerTeachers, setPeerTeachers] = useState<TeacherWithDetails[]>([]);
   const [reviews, setReviews] = useState<PublicReviewItem[]>([]);
   const [averageRating, setAverageRating] = useState<number>(0);
   const [totalReviews, setTotalReviews] = useState<number>(0);
@@ -67,17 +65,22 @@ export default function TeacherDetailPage({ params }: TeacherPageProps) {
   const [courseFilter, setCourseFilter] = useState<string>("all");
   const [visibleCount, setVisibleCount] = useState<number>(5);
 
-  // État du formulaire d'avis dans la feuille Sheet
+  // État de la feuille d'avis
   const [isReviewSheetOpen, setIsReviewSheetOpen] = useState(false);
-  const [selectedCourseId, setSelectedCourseId] = useState<string>("");
-  const [rating, setRating] = useState<number>(5);
-  const [comment, setComment] = useState<string>("");
-  const [isSubmittingReview, setIsSubmittingReview] = useState<boolean>(false);
-  const [existingUserReviewId, setExistingUserReviewId] = useState<string | null>(null);
+  const [existingUserReview, setExistingUserReview] = useState<{
+    id: string;
+    rating: number;
+    course_id: string;
+    comment: string;
+  } | null>(null);
 
-  // Ajout d'un cours depuis le formulaire
-  const [isAddingNewCourse, setIsAddingNewCourse] = useState(false);
-  const [newCourseName, setNewCourseName] = useState("");
+  // Suite après publication
+  const [justPublishedInfo, setJustPublishedInfo] = useState<{
+    message: string;
+    ratingChangeText?: string;
+  } | null>(null);
+  const [highlightedReviewId, setHighlightedReviewId] = useState<string | null>(null);
+  const reviewsSectionRef = useRef<HTMLDivElement | null>(null);
 
   // Menu Partager
   const [isShareMenuOpen, setIsShareMenuOpen] = useState(false);
@@ -87,10 +90,9 @@ export default function TeacherDetailPage({ params }: TeacherPageProps) {
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [expandedReviews, setExpandedReviews] = useState<Record<string, boolean>>({});
 
-  const draftKey = `profclass_draft_review_${teacherId}`;
-
   useEffect(() => {
     trackEvent("page_vue", { page: "fiche_enseignant", teacherId });
+    trackEvent("fiche_vue", { teacherId });
   }, [teacherId]);
 
   const loadTeacherAndReviews = async () => {
@@ -98,163 +100,111 @@ export default function TeacherDetailPage({ params }: TeacherPageProps) {
     setTeacher(t);
 
     if (t) {
-      if (t.courses.length > 0 && !selectedCourseId) {
-        setSelectedCourseId(t.courses[0].id);
-      }
       const revData = await getTeacherReviews(teacherId, courseFilter);
       setReviews(revData.reviews);
       setAverageRating(revData.averageRating);
       setTotalReviews(revData.totalReviews);
       setDistribution(revData.distribution);
+
+      const instName = t.institutions[0]?.name || "";
+      if (instName) {
+        const peers = await searchTeachers(instName);
+        setPeerTeachers(peers.filter((p) => p.id !== t.id).slice(0, 3));
+      }
+      return { teacher: t, revData };
     }
     setIsLoading(false);
+    return null;
   };
 
   useEffect(() => {
-    loadTeacherAndReviews();
+    void loadTeacherAndReviews().finally(() => setIsLoading(false));
   }, [teacherId, courseFilter]);
 
-  // Restauration brouillon
+  // Ouverture automatique avec ?avis=1
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const savedDraft = localStorage.getItem(draftKey);
-      if (savedDraft && !comment) {
-        setComment(savedDraft);
+    if (!isLoading && teacher && searchParams.get("avis") === "1") {
+      if (profile?.role !== "teacher") {
+        trackEvent("avis_clic", { teacherId, source: "url_param" });
+        setIsReviewSheetOpen(true);
       }
     }
-  }, [draftKey]);
-
-  const handleCommentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    const val = e.target.value;
-    setComment(val);
-    if (typeof window !== "undefined") {
-      localStorage.setItem(draftKey, val);
-    }
-  };
+  }, [isLoading, teacher, searchParams, profile?.role, teacherId]);
 
   // Détection d'un avis existant de l'utilisateur
   useEffect(() => {
-    if (user && selectedCourseId && reviews.length > 0) {
-      const userReview = reviews.find(
-        (r) => r.author_id === user.id && r.course_id === selectedCourseId
-      );
+    if (user && reviews.length > 0) {
+      const userReview = reviews.find((r) => r.author_id === user.id);
       if (userReview) {
-        setExistingUserReviewId(userReview.id);
-        setRating(userReview.rating);
-        setComment(userReview.comment);
+        setExistingUserReview({
+          id: userReview.id,
+          rating: userReview.rating,
+          course_id: userReview.course_id,
+          comment: userReview.comment,
+        });
       } else {
-        setExistingUserReviewId(null);
+        setExistingUserReview(null);
       }
+    } else {
+      setExistingUserReview(null);
     }
-  }, [user, selectedCourseId, reviews]);
+  }, [user, reviews]);
 
   const handleOpenReviewSheet = () => {
-    if (!user) {
-      router.push(`/connexion?next=/enseignants/${teacherId}`);
-      return;
-    }
     if (profile?.role === "teacher") {
       toastError(fr.teachers.teacherCannotReviewNotice);
       return;
     }
+    trackEvent("avis_clic", { teacherId, source: "bouton_fiche" });
     setIsReviewSheetOpen(true);
   };
 
-  const handleReviewSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user || !profile) return;
-    if (profile.role !== "student") {
-      toastError(fr.teachers.teacherCannotReviewNotice);
-      return;
+  const handleReviewPublished = async (info: {
+    rating: number;
+    comment: string;
+    courseId: string;
+    isUpdate: boolean;
+  }) => {
+    const prevAverage = averageRating;
+    const prevTotal = totalReviews;
+
+    setIsReviewSheetOpen(false);
+    setActiveTab("reviews");
+    const updated = await loadTeacherAndReviews();
+
+    const newAverage = updated?.revData.averageRating ?? prevAverage;
+    const isFirstEver = prevTotal === 0 && !info.isUpdate;
+
+    const mainMessage = isFirstEver
+      ? `${fr.reviewFlow.firstToRateToast} ${teacher?.full_name || ""}`.trim()
+      : fr.reviewFlow.publishedToast;
+
+    let ratingChangeText: string | undefined;
+    if (!isFirstEver && prevAverage > 0 && newAverage > 0 && prevAverage.toFixed(1) !== newAverage.toFixed(1)) {
+      ratingChangeText = `La moyenne passe de ${prevAverage.toFixed(1).replace(".", ",")} à ${newAverage.toFixed(1).replace(".", ",")}`;
     }
 
-    if (comment.trim().length < 20 || comment.trim().length > 1000) {
-      toastError("Le commentaire doit comporter entre 20 et 1000 caractères.");
-      return;
+    setJustPublishedInfo({ message: mainMessage, ratingChangeText });
+    success(mainMessage);
+
+    const newRev = updated?.revData.reviews.find((r) => r.author_id === user?.id) || updated?.revData.reviews[0];
+    if (newRev) {
+      setHighlightedReviewId(newRev.id);
+      setTimeout(() => setHighlightedReviewId(null), 3500);
     }
-
-    setIsSubmittingReview(true);
-    try {
-      const res = await saveReview({
-        teacherId,
-        courseId: selectedCourseId,
-        authorId: user.id,
-        rating,
-        comment: comment.trim(),
-        userRole: profile.role,
-      });
-
-      if (res.error) {
-        toastError(res.error);
-        setIsSubmittingReview(false);
-        return;
-      }
-
-      trackEvent("avis_depose", {
-        teacherId,
-        courseId: selectedCourseId,
-        rating,
-        isEdit: !!existingUserReviewId,
-      });
-
-      if (typeof window !== "undefined") {
-        localStorage.removeItem(draftKey);
-      }
-
-      success(
-        existingUserReviewId
-          ? "Ton avis a été modifié avec succès."
-          : "Ton avis a été publié avec succès."
-      );
-
-      setIsReviewSheetOpen(false);
-      await loadTeacherAndReviews();
-    } catch (err: any) {
-      toastError(err.message || fr.common.error);
-    } finally {
-      setIsSubmittingReview(false);
-    }
+    setTimeout(() => {
+      reviewsSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 100);
   };
 
-  const handleDeleteReview = async () => {
-    if (!user || !existingUserReviewId) return;
-    if (!confirm("Es-tu sûr(e) de vouloir supprimer ton avis ?")) return;
-
-    const res = await deleteReview({ reviewId: existingUserReviewId, authorId: user.id });
-    if (res.success) {
-      success("Ton avis a été supprimé.");
-      setExistingUserReviewId(null);
-      setComment("");
-      setRating(5);
-      setIsReviewSheetOpen(false);
-      await loadTeacherAndReviews();
-    } else {
-      toastError(res.error || fr.common.error);
-    }
-  };
-
-  const handleAddNewCourse = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newCourseName.trim() || !user || !teacher) return;
-
-    const instId = teacher.institutions[0]?.id || "inst-default";
-    const created = await addCourseToTeacher({
-      teacherId,
-      institutionId: instId,
-      courseName: newCourseName.trim(),
-      creatorId: user.id,
-    });
-
-    setNewCourseName("");
-    setIsAddingNewCourse(false);
-    setSelectedCourseId(created.id);
-    success("Le cours a été ajouté à la liste.");
-    await loadTeacherAndReviews();
+  const getShareUrl = () => {
+    if (typeof window === "undefined") return "";
+    return `${window.location.origin}/enseignants/${teacherId}?avis=1`;
   };
 
   const handleShareCopy = () => {
     if (typeof window !== "undefined") {
-      navigator.clipboard.writeText(window.location.href);
+      navigator.clipboard.writeText(getShareUrl());
       setIsCopied(true);
       success("Lien copié dans le presse-papier !");
       setTimeout(() => setIsCopied(false), 2000);
@@ -264,8 +214,9 @@ export default function TeacherDetailPage({ params }: TeacherPageProps) {
 
   const handleShareWhatsApp = () => {
     if (typeof window !== "undefined") {
+      trackEvent("apres_avis_whatsapp_clic", { teacherId });
       const text = encodeURIComponent(
-        `Découvre la fiche et les avis sur ${teacher?.full_name} sur Evalprof : ${window.location.href}`
+        `Donne ton avis sur ${teacher?.full_name} sur Evalprof : ${getShareUrl()}`
       );
       window.open(`https://api.whatsapp.com/send?text=${text}`, "_blank");
       setIsShareMenuOpen(false);
@@ -359,7 +310,9 @@ export default function TeacherDetailPage({ params }: TeacherPageProps) {
               <div className="flex flex-col items-end gap-1">
                 <StarRating rating={averageRating} size="sm" />
                 <span className="text-xs text-[var(--text-muted-on-dark)] tabular-nums">
-                  {totalReviews} {totalReviews > 1 ? "avis" : "avis"}
+                  {totalReviews > 0
+                    ? `${totalReviews} ${totalReviews > 1 ? "étudiants ont déjà donné leur avis" : "étudiant a déjà donné son avis"}`
+                    : "Aucun avis pour l’instant"}
                 </span>
               </div>
             </div>
@@ -372,7 +325,7 @@ export default function TeacherDetailPage({ params }: TeacherPageProps) {
               onClick={handleOpenReviewSheet}
               className="gap-2 flex-1 sm:flex-initial"
             >
-              {existingUserReviewId ? "Modifier mon avis" : fr.teachers.leaveReviewButton}
+              {existingUserReview ? "Modifier mon avis" : fr.teachers.leaveReviewButton}
             </Button>
 
             {/* Menu de partage */}
@@ -491,14 +444,87 @@ export default function TeacherDetailPage({ params }: TeacherPageProps) {
                 </div>
               )}
 
+              <div ref={reviewsSectionRef} className="scroll-mt-20" />
+
+              {/* Carte unique de suite après publication */}
+              {justPublishedInfo && (
+                <Card
+                  className="flex flex-col gap-[var(--space-4)] bg-[var(--black-2)] border-[var(--green)] p-[var(--space-5)] animate-fade-in"
+                >
+                  <div className="flex flex-col gap-1">
+                    <div className="flex items-center gap-2 text-[var(--green)] font-semibold text-small">
+                      <CheckCircle2 className="h-4 w-4 shrink-0" />
+                      <span>{justPublishedInfo.message}</span>
+                    </div>
+                    {justPublishedInfo.ratingChangeText && (
+                      <p className="text-xs text-[var(--text-muted-on-dark)] pl-6">
+                        {justPublishedInfo.ratingChangeText}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col gap-[var(--space-3)] pt-[var(--space-3)] border-t border-[var(--line)]">
+                    <p className="text-small font-medium text-[var(--text-on-dark)]">
+                      {fr.reviewFlow.followUpTitle}
+                    </p>
+                    <Link
+                      href="/compte"
+                      onClick={() =>
+                        trackEvent("apres_avis_preuve_clic", { teacherId })
+                      }
+                      className="w-fit"
+                    >
+                      <Button variant="primary" size="sm" className="gap-1.5">
+                        <span>{fr.reviewFlow.followUpCta}</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Button>
+                    </Link>
+
+                    <div className="flex flex-col gap-2 pt-2 text-xs text-[var(--text-muted-on-dark)]">
+                      {peerTeachers.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                          <span className="font-medium text-[var(--text-on-dark)]">
+                            {fr.reviewFlow.rateAnotherTitle} :
+                          </span>
+                          {peerTeachers.map((peer) => (
+                            <Link
+                              key={peer.id}
+                              href={`/enseignants/${peer.id}?avis=1`}
+                              onClick={() =>
+                                trackEvent("apres_avis_autre_prof_clic", {
+                                  teacherId,
+                                  targetTeacherId: peer.id,
+                                })
+                              }
+                              className="text-[var(--green)] hover:underline underline-offset-4"
+                            >
+                              {peer.full_name}
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={handleShareWhatsApp}
+                        className="inline-flex items-center gap-1.5 text-[var(--text-muted-on-dark)] hover:text-[var(--white)] underline underline-offset-4 w-fit"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5 text-[var(--green)]" />
+                        <span>{fr.reviewFlow.shareWhatsapp}</span>
+                      </button>
+                    </div>
+                  </div>
+                </Card>
+              )}
+
               {/* Liste des avis (lots de 5) */}
               {reviews.length === 0 ? (
                 <Card className="py-10 text-center flex flex-col items-center gap-3 bg-[var(--black-2)]">
                   <p className="text-small text-[var(--text-muted-on-dark)]">
-                    {fr.teachers.noReviews}
+                    Sois le premier à donner ton avis sur {teacher.full_name}
                   </p>
-                  <Button variant="secondary" size="sm" onClick={handleOpenReviewSheet}>
-                    Sois le premier à donner ton avis
+                  <Button variant="primary" size="sm" onClick={handleOpenReviewSheet}>
+                    {fr.teachers.leaveReviewButton}
                   </Button>
                 </Card>
               ) : (
@@ -506,11 +532,14 @@ export default function TeacherDetailPage({ params }: TeacherPageProps) {
                   {visibleReviews.map((rev) => {
                     const isExpanded = !!expandedReviews[rev.id];
                     const isLongComment = rev.comment.length > 180;
+                    const isHighlighted = highlightedReviewId === rev.id;
 
                     return (
                       <Card
                         key={rev.id}
-                        className="flex flex-col gap-[var(--space-3)] bg-[var(--black-2)] p-[var(--space-4)]"
+                        className={`flex flex-col gap-[var(--space-3)] bg-[var(--black-2)] p-[var(--space-4)] transition-colors ${
+                          isHighlighted ? "border-[var(--green)] ring-1 ring-[var(--green)]" : ""
+                        }`}
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
@@ -653,152 +682,16 @@ export default function TeacherDetailPage({ params }: TeacherPageProps) {
         </section>
 
         {/* =========================================================================
-            FEUILLE MODALE (SHEET) : FORMULAIRE D'AVIS
+            FEUILLE MODALE (SHEET) : PARCOURS PREMIER AVIS
             ========================================================================= */}
-        <Sheet
+        <FirstReviewSheet
           isOpen={isReviewSheetOpen}
           onClose={() => setIsReviewSheetOpen(false)}
-          title={existingUserReviewId ? "Modifier ton avis" : "Donne ton avis"}
-          description={`Pour ${teacher.full_name} (${mainInstitution})`}
-        >
-          <form onSubmit={handleReviewSubmit} className="flex flex-col gap-[var(--space-4)] pt-2">
-            {/* Choix du cours */}
-            <div>
-              <label className="block text-small font-semibold text-[var(--text-on-dark)] mb-1.5">
-                Cours suivi avec cet enseignant
-              </label>
-              {teacher.courses.length > 0 && !isAddingNewCourse ? (
-                <div className="flex flex-col gap-2">
-                  <select
-                    value={selectedCourseId}
-                    onChange={(e) => setSelectedCourseId(e.target.value)}
-                    className="w-full bg-[var(--black-3)] border border-[var(--line)] text-[var(--text-on-dark)] rounded-[var(--radius-md)] px-3 py-2 text-small focus:border-[var(--green)] outline-none"
-                    required
-                  >
-                    {teacher.courses.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name} {c.code ? `(${c.code})` : ""}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() => setIsAddingNewCourse(true)}
-                    className="text-xs text-[var(--green)] hover:underline text-left inline-flex items-center gap-1 w-fit"
-                  >
-                    <Plus className="h-3 w-3" />
-                    <span>Le cours que j’ai suivi n’est pas listé</span>
-                  </button>
-                </div>
-              ) : (
-                <div className="flex flex-col gap-2">
-                  <Input
-                    placeholder="Nom du cours (ex. : Relations presse)"
-                    value={newCourseName}
-                    onChange={(e) => setNewCourseName(e.target.value)}
-                  />
-                  <div className="flex items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="primary"
-                      size="sm"
-                      onClick={handleAddNewCourse}
-                    >
-                      Ajouter ce cours
-                    </Button>
-                    {teacher.courses.length > 0 && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setIsAddingNewCourse(false)}
-                      >
-                        Annuler
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Note par étoiles */}
-            <div>
-              <label className="block text-small font-semibold text-[var(--text-on-dark)] mb-1.5">
-                Ta note globale : <span className="text-[var(--green)]">{rating} / 5</span>
-              </label>
-              <div className="flex items-center gap-2 bg-[var(--black-3)] p-3 rounded-[var(--radius-md)] border border-[var(--line)]">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <button
-                    key={star}
-                    type="button"
-                    onClick={() => setRating(star)}
-                    className="p-1 hover:scale-110 transition-transform"
-                    aria-label={`Noter ${star} sur 5`}
-                  >
-                    <span
-                      className={`text-2xl ${
-                        star <= rating ? "text-[var(--green)]" : "text-[var(--line)]"
-                      }`}
-                    >
-                      ★
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Commentaire */}
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-small font-semibold text-[var(--text-on-dark)]">
-                  Ton commentaire
-                </label>
-                <span
-                  className={`text-xs tabular-nums ${
-                    comment.trim().length >= 20 && comment.trim().length <= 1000
-                      ? "text-[var(--green)]"
-                      : "text-[var(--text-muted-on-dark)]"
-                  }`}
-                >
-                  {comment.trim().length} / 1000 (min. 20)
-                </span>
-              </div>
-              <textarea
-                value={comment}
-                onChange={handleCommentChange}
-                placeholder="Partage ton retour constructif sur la pédagogie, la clarté des explications et l’accompagnement…"
-                rows={5}
-                className="w-full bg-[var(--black-3)] border border-[var(--line)] text-[var(--text-on-dark)] rounded-[var(--radius-md)] p-3 text-small focus:border-[var(--green)] outline-none resize-none leading-relaxed"
-                required
-              />
-            </div>
-
-            {/* Actions du formulaire */}
-            <div className="flex flex-col gap-2 pt-2">
-              <Button
-                type="submit"
-                variant="primary"
-                isLoading={isSubmittingReview}
-                disabled={comment.trim().length < 20 || comment.trim().length > 1000}
-                className="w-full"
-              >
-                {existingUserReviewId ? "Enregistrer les modifications" : "Publier mon avis"}
-              </Button>
-
-              {existingUserReviewId && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={handleDeleteReview}
-                  className="text-[var(--error)] hover:text-[var(--error)] gap-1 text-xs"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  <span>Supprimer mon avis</span>
-                </Button>
-              )}
-            </div>
-          </form>
-        </Sheet>
+          teacher={teacher}
+          existingReview={existingUserReview}
+          onPublished={handleReviewPublished}
+          onDeleted={loadTeacherAndReviews}
+        />
 
         {/* Modale Signalement */}
         <ComingSoonModal
