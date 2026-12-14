@@ -33,23 +33,24 @@ export async function GET(request: Request) {
       const { data, error } = await supabase.auth.exchangeCodeForSession(code);
       if (!error && data?.user) {
         const roleParam = searchParams.get("role");
-        let resolvedRole =
-          roleParam === "teacher" || roleParam === "student" ? roleParam : "student";
+        const { data: profileRow } = await supabase
+          .from("profiles")
+          .select("role")
+          .eq("id", data.user.id)
+          .single();
 
-        if (roleParam === "teacher" || roleParam === "student") {
+        let resolvedRole = profileRow?.role || "student";
+
+        // Ne jamais écraser le rôle administrateur existant
+        if (
+          resolvedRole !== "admin" &&
+          (roleParam === "teacher" || roleParam === "student")
+        ) {
+          resolvedRole = roleParam;
           await supabase
             .from("profiles")
             .update({ role: roleParam })
             .eq("id", data.user.id);
-        } else {
-          const { data: profileRow } = await supabase
-            .from("profiles")
-            .select("role")
-            .eq("id", data.user.id)
-            .single();
-          if (profileRow?.role) {
-            resolvedRole = profileRow.role;
-          }
         }
 
         const response = NextResponse.redirect(`${origin}${next}`);

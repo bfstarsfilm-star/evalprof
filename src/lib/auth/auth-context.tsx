@@ -300,11 +300,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (supabase) {
       const origin = typeof window !== "undefined" ? window.location.origin : "";
       const targetNext = options?.nextUrl || "/compte";
-      const selectedRole = options?.role || "student";
+      const roleQuery = options?.role ? `&role=${options.role}` : "";
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(targetNext)}&role=${selectedRole}`,
+          redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(targetNext)}${roleQuery}`,
           queryParams: {
             access_type: "offline",
             prompt: "consent",
